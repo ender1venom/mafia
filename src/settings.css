@@ -1,0 +1,240 @@
+.cfg-editor {
+  container-type: inline-size;
+  color: var(--ink);
+  font-size: 14px;
+  text-align: left;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+}
+.cfg-editor button:not(.btn):disabled,
+.cfg-editor input:disabled {
+  opacity: 1;
+  cursor: default;
+}
+.cfg-editor button:not(.btn) {
+  line-height: inherit;
+  transition: color .18s, background-color .18s, opacity .18s;
+}
+.cfg-tabs, .cfg-options, .cfg-actions {
+  display: flex;
+  gap: 6px;
+}
+.cfg-tabs {
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 5px;
+}
+.cfg-tabs button, .cfg-options button {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  color: var(--muted);
+  min-height: 44px;
+  font-weight: 700;
+}
+.cfg-tabs button {
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  margin-bottom: -1px;
+  padding: 0 0 5px;
+}
+.cfg-tabs button[aria-selected="true"] {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+.cfg-note, .cfg-error {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  padding: 9px 0;
+}
+.cfg-note svg, .cfg-error svg { flex-shrink: 0 }
+.cfg-note { color: var(--muted) }
+.cfg-error { color: #ffa497; padding-top: 0 }
+.cfg-row, .cfg-time {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 0;
+  border-radius: 0;
+  border-bottom: 1px solid var(--line);
+}
+.cfg-row:last-child { border-bottom: 0 }
+.cfg-copy {
+  flex: 1;
+  display: grid;
+  gap: 3px;
+  text-align: left;
+  color: var(--ink);
+}
+.cfg-copy strong, .cfg-time label { font-weight: 700 }
+.cfg-copy > span, .cfg-hint {
+  color: var(--muted);
+  font-weight: 500;
+  font-size: 13px;
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+.cfg-hint { padding: 10px 0 6px }
+.cfg-toggle {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  width: 42px;
+  height: 24px;
+  padding: 3px;
+  border-radius: 30px;
+  background: #414449;
+  transition: background-color .2s;
+}
+.cfg-toggle::before {
+  content: "";
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--ink);
+  transition: transform .18s, background-color .18s;
+}
+.cfg-rule[aria-checked="true"] .cfg-toggle { background: var(--gold) }
+.cfg-rule[aria-checked="true"] .cfg-toggle::before {
+  background: var(--panel);
+  transform: translateX(18px);
+}
+.cfg-counter, .cfg-seconds {
+  display: flex;
+  align-items: center;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #ffffff05;
+}
+.cfg-counter button {
+  width: 36px;
+  height: 36px;
+  color: var(--gold);
+  display: grid;
+  place-items: center;
+  border-radius: 7px;
+  padding: 0;
+}
+.cfg-editor .cfg-counter button:disabled { opacity: .28 }
+.cfg-count, .cfg-counter output {
+  min-width: 26px;
+  text-align: center;
+  font-size: 16px;
+  font-weight: 700;
+}
+.cfg-count { color: var(--gold) }
+.cfg-options {
+  margin: 16px 0 4px;
+  padding: 3px;
+  gap: 3px;
+  border-radius: 10px;
+  background: #0003;
+}
+.cfg-options button {
+  padding: 6px 2px;
+  min-height: 36px;
+  border-radius: 7px;
+  font-size: 13px;
+}
+.cfg-options button[aria-pressed="true"] { background: #dfbb821c; color: var(--gold) }
+.cfg-time {
+  display: grid;
+  grid-template-columns: 150px 1fr 72px;
+  padding: 9px 0;
+}
+.cfg-inactive { opacity: .54 }
+.cfg-seconds { color: var(--muted); padding-right: 11px; gap: 6px }
+.cfg-seconds:focus-within { border-color: var(--gold) }
+.cfg-seconds input {
+  width: 100%;
+  min-width: 0;
+  height: 36px;
+  color: var(--ink);
+  text-align: right;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  font-weight: 700;
+  font-size: 16px;
+  background: none;
+  appearance: textfield;
+  outline: none;
+}
+.cfg-seconds input::-webkit-inner-spin-button,
+.cfg-seconds input::-webkit-outer-spin-button { appearance: none; margin: 0 }
+.cfg-time input[type="range"] {
+  width: 100%;
+  min-width: 0;
+  height: 36px;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  appearance: none;
+  background: linear-gradient(to right, var(--gold) var(--cfg-progress), var(--line) var(--cfg-progress)) center / 100% 4px no-repeat;
+}
+.cfg-time input[type="range"]:enabled { cursor: pointer }
+.cfg-time input::-webkit-slider-thumb {
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--gold);
+}
+.cfg-time input::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--gold);
+  border: 0;
+}
+.cfg-role { gap: 12px; padding: 10px 0 }
+.cfg-role img {
+  object-fit: cover;
+  object-position: center 30%;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+}
+.cfg-footer {
+  position: sticky;
+  bottom: 0;
+  padding: 14px 0 2px;
+  background: var(--panel);
+  border-top: 1px solid var(--line);
+  box-shadow: 0 34px 0 var(--panel);
+}
+.cfg-actions { justify-content: flex-end; gap: 10px }
+.cfg-actions .btn { min-height: 44px }
+@media (hover: hover) {
+  .cfg-tabs button:hover, .cfg-options button:enabled:hover,
+  .cfg-rule:enabled:hover strong { color: var(--gold) }
+  .cfg-counter button:enabled:hover { background: #dfbb821a }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cfg-toggle, .cfg-toggle::before, .cfg-editor button:not(.btn) { transition: none }
+}
+@container (max-width: 425px) {
+  .cfg-copy > span, .cfg-hint { font-size: 12px }
+  .cfg-tabs button { font-size: 13px; gap: 5px }
+  .cfg-options button { font-size: 12px }
+  .cfg-time { grid-template-columns: 1fr 70px; gap: 0 14px; padding: 8px 0 0 }
+  .cfg-time label { grid-column: 1; grid-row: 1 }
+  .cfg-time input[type="range"] { grid-column: 1; grid-row: 2; height: 30px }
+  .cfg-seconds { grid-column: 2; grid-row: 1 / span 2; margin-bottom: 7px }
+  .cfg-role { gap: 9px; flex-wrap: wrap; padding: 12px 0 }
+  .cfg-role .cfg-copy { display: contents }
+  .cfg-role img { width: 34px; height: 42px }
+  .cfg-role strong { flex: 1 }
+  .cfg-role .cfg-copy > span { flex-basis: 100%; order: 1 }
+  .cfg-actions .btn { flex: 1; min-width: 0; padding-inline: 8px }
+}
+@container (max-width: 310px) {
+  .cfg-tabs svg { display: none }
+  .cfg-counter button { width: 32px }
+  .cfg-role strong { font-size: 13px }
+  .cfg-role img { width: 29px; height: 36px }
+}

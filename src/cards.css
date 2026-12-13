@@ -1,0 +1,72 @@
+.fan {position:relative;width:100%;height:min(38vw,570px);isolation:isolate;display:grid;place-items:center}
+.fan-card {position:absolute;width:40.5%;filter:drop-shadow(-5px 18px 16px #0009);--angle:0deg;--x:0%;--y:0%;transform:translate(var(--x),var(--y)) rotate(var(--angle));animation:deal .88s cubic-bezier(.18,.8,.28,1) both;transition:translate .3s,filter .35s,scale .3s;transform-origin:50% 80%}
+.fan-detective {--angle:-15deg;--x:-50%;--y:15%;animation-delay:.18s}
+.fan-doctor {--angle:15deg;--x:50%;--y:15%;animation-delay:.32s}
+.fan-mafia {width:42.5%;--angle:-1deg;--y:-13%;animation-delay:.45s}
+@keyframes deal {from{opacity:0;transform:translate(0,24%) rotate(4deg) scale(.85)}to{opacity:1;transform:translate(var(--x),var(--y)) rotate(var(--angle))}}
+.fan-card:hover,.fan-card:focus-visible {translate:0 -5%;filter:drop-shadow(0 22px 18px #000b) brightness(1.09)}
+.fan-detective:hover,.fan-detective:focus-visible {translate:-5% -5%}
+.fan-doctor:hover,.fan-doctor:focus-visible {translate:5% -5%}
+.fan-card:active {scale:.98}
+.role-card {
+ --foil:#efd094;display:block;container-type:inline-size;position:relative;
+ width:100%;aspect-ratio:.653;background:#17120e;color:var(--foil);
+ border-radius:5% / 3.3%;box-shadow:0 0 0 1px #211a12,inset 0 0 0 1.5px #dfb975,0 5px 0 #30221e,0 6px 0 #9a7949;overflow:hidden;
+}
+.role-card img {position:absolute;inset:2.9% 4%;width:92%;height:90%;object-fit:cover;border-radius:3% 3% 0 0;pointer-events:none}
+.role-card:before,.role-card:after {content:'';position:absolute;inset:0;pointer-events:none;z-index:1}
+.role-card:before {background:linear-gradient(transparent 48%,#0d0a0877 62%,#100e0bf7 78%,#15110e),linear-gradient(120deg,#f4d29628,transparent 25%,transparent 80%,#b0783826);box-shadow:inset 0 0 6cqw #050505a6;border:1px solid #f0cb89;border-radius:inherit}
+.role-card:after {background:linear-gradient(110deg,transparent 30%,#fff3cc19,transparent 70%);transform:translateX(-110%);transition:transform .8s;z-index:4}
+button:hover>.role-card:after {transform:translateX(110%)}
+.role-card .inset {position:absolute;inset:1.8% 2.8%;border:max(.55cqw,1px) solid #d9b478;border-radius:3.7cqw;z-index:2}
+.role-card .inset-2 {inset:3% 4.7%;border:max(.3cqw,.5px) solid #e4be7abf;border-radius:3cqw}
+.role-card svg.orn {position:absolute;width:18%;height:auto;z-index:3;color:#ffdb8f;filter:drop-shadow(0 0 1px #000)}
+.corner0 {top:1.9%;left:2.8%}
+.corner1 {top:1.9%;right:2.8%;transform:scaleX(-1)}
+.corner2 {bottom:1.9%;right:2.8%;transform:scale(-1)}
+.corner3 {bottom:1.9%;left:2.8%;transform:scaleY(-1)}
+.card-suit {position:absolute;top:6.9%;left:10%;color:#ffdfa0;z-index:3;filter:drop-shadow(0 1px 2px #23140577);font-size:7cqw}
+.card-title {position:absolute;z-index:3;width:85%;left:7.5%;bottom:6.5%;display:flex;flex-direction:column;align-items:center;gap:3.2cqw}
+.card-title b {font:700 9.2cqw/1 var(--serif);letter-spacing:.04em;text-transform:uppercase;color:#f8e0af;text-shadow:0 2px 0 #3c2711}
+.mafia .card-title b,.don .card-title b {font-size:11.3cqw;letter-spacing:.085em;text-indent:.085em}
+.card-title b.long {font-size:6.9cqw;letter-spacing:0}
+.stamp {width:88%;display:flex;align-items:center;gap:2.8cqw;justify-content:center}
+.stamp i {height:1px;flex:1;background:linear-gradient(90deg,transparent,#ffdb93);position:relative}
+.stamp i:after {content:'';height:1.7cqw;width:1.7cqw;transform:translateY(-50%) rotate(45deg);position:absolute;top:50%;right:0;background:var(--foil)}
+.stamp i:last-child {transform:rotate(180deg)}
+.stamp span {position:relative;width:18cqw;aspect-ratio:1;display:grid;place-items:center;border-radius:50%;background:#181713;box-shadow:0 0 0 .5cqw #dbb577,inset 0 0 0 1cqw #19130f,inset 0 0 0 1.35cqw #b88a4c}
+.stamp svg {width:10cqw;height:10cqw}
+.mafia .stamp span,.don .stamp span {background:#701b14}
+.card-diamonds {font:400 3.3cqw/1 Georgia;display:flex;align-items:center;gap:2cqw}
+.card-diamonds:before,.card-diamonds:after {content:'';width:11cqw;height:1px;background:linear-gradient(90deg,transparent,#cda75f)}
+.card-diamonds:after {transform:rotate(180deg)}
+.library {display:grid;grid-template-columns:repeat(4,1fr);gap:20px 14px;padding-bottom:10px}
+.library button {transition:transform .25s}
+.library button:hover {transform:translateY(-4px)}
+.card-switch {display:flex;align-items:center;justify-content:center;gap:clamp(10px,4vw,32px);margin-bottom:20px;width:100%}
+.study {text-align:center;display:flex;flex-direction:column;align-items:center}
+.study p {margin:8px 0 21px;max-width:430px}
+.study strong {color:var(--gold);font-size:14px;text-transform:uppercase;letter-spacing:.12em}
+.show-card,.flip {width:min(38vh,220px,100% - 110px);animation:popup .34s both}
+.flip {display:block;position:relative;perspective:1000px;width:min(36vh,212px);aspect-ratio:.653;margin:0 auto 21px}
+.flip>span {position:absolute;inset:0;backface-visibility:hidden;transition:transform .7s cubic-bezier(.2,.65,.2,1)}
+.flip>span+span {transform:rotateY(180deg)}
+.flip.face>span:first-child {transform:rotateY(-180deg)}
+.flip.face>span+span {transform:none}
+.card-back {background:repeating-linear-gradient(45deg,#e6bb721a 0 1px,transparent 1px 7px),repeating-linear-gradient(-45deg,#e6bb721a 0 1px,transparent 1px 7px),radial-gradient(#7b201a,#261312)}
+.card-back:before {background:none}
+.secret {position:absolute;inset:24% 12%;display:grid;place-items:center;z-index:2;background:#1a1613;border-radius:50%;border:1px solid #c49e64;box-shadow:0 0 0 1.3cqw #251813,0 0 0 1.9cqw #bf9554}
+.secret>* {grid-area:1/1}
+.secret svg {width:72%;height:auto}
+.secret b {font:700 28cqw/1 var(--serif);color:#391712}
+@media (max-width:900px){
+ .fan {width:min(76vw,44vh,458px);height:min(58vw,34vh,355px)}
+ .fan-card {width:37%}
+ .fan-mafia {width:40%;--y:-16%}
+}
+@media(max-width:560px){
+ .library {grid-template-columns:repeat(2,1fr);gap:17px 13px}
+ .fan {width:min(87vw,45svh);height:min(71vw,37svh)}
+ .fan-card {width:39%}
+ .fan-mafia {width:42%}
+}

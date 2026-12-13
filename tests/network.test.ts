@@ -1,0 +1,85 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { setTimeout as sleep } from 'node:timers/promises'
+import { createRoom, joinRoom, normalizeCode, roomLink, type Callbacks } from '../src/network'
+import type { View } from '../src/types'
+
+// Browser-like lifecycle on Node's real BroadcastChannel. No network or
+// running server is required for these tests.
+Object.defineProperty(globalThis, 'window', { value: new EventTarget() })
+Object.defineProperty(globalThis, 'location', { value: new URL('https://example.org/mafia/?old=true#test') })
+
+async function waitFor(condition: () => boolean) {
+  const deadline = Date.now() + 3500
+  while (!condition()) {
+    assert.ok(Date.now() < deadline, 'Timed out waiting for a room event')
+    await sleep(10)
+  }
+}
+
+function subscriber() {
+  const events: { view?: View; error?: string; closed?: string } = {}
+  const callbacks: Callbacks = {
+    onStatus() {},
+    onView(view) { events.view = view },
+    onError(message, fatal) {
+      if (fatal) events.closed = message
+      else events.error = message
+    },
+  }
+  return { events, callbacks }
+}
+
+test('Invitations retain the repository subpath and include only the room code', () => {
+  assert.equal(normalizeCode('rh4 7-jp'), 'RH47JP')
+  const url = roomLink('RH47JP')
+  assert.equal(url, 'https://example.org/mafia/?room=RH47JP')
+  assert.equal(normalizeCode(url), 'RH47JP')
+})
+
+test('A guest receives private snapshots, chat history and the host close event', async t => {
+  const host = subscriber()
+  const guest = subscriber()
+  const session = createRoom({ name: 'Анна', avatar: 0 }, host.callbacks)
+  t.after(() => session.leave())
+  await waitFor(() => !!host.events.view)
+  const player = joinRoom(roomLink(session.code), { name: 'Макс', avatar: 1 }, guest.callbacks)
+  t.after(() => player.leave())
+  await waitFor(() => guest.events.view?.players.length === 2)
+  assert.notEqual(host.events.view!.myId, guest.events.view!.myId)
+  player.send({ type: 'addBot' })
+  await waitFor(() => !!guest.events.error)
+  assert.equal(host.events.view!.players.length, 2)
+  player.send({ type: 'chat', channel: 'town', text: 'Привет!' })
+  await waitFor(() => host.events.view!.messages.at(-1)?.text === 'Привет!')
+  session.send({ type: 'addBot', count: 2 })
+  session.send({ type: 'start' })
+  await waitFor(() => guest.events.view?.phase === 'reveal')
+  const view = guest.events.view!
+  assert.equal(view.players.length, 4)
+  assert.equal(view.players.filter(p => p.role !== null).length, 1)
+  assert.ok(view.players.find(p => p.id === view.myId)?.role)
+  assert.equal(view.messages.filter(m => m.text === 'Привет!').length, 1)
+  session.leave()
+  await waitFor(() => !!guest.events.closed)
+})
+
+test('Duplicate names are rejected and kicking a guest clears just their seat', async t => {
+  const host = subscriber()
+  const guest = subscriber()
+  const duplicate = subscriber()
+  const session = createRoom({ name: 'Анна', avatar: 0 }, host.callbacks)
+  t.after(() => session.leave())
+  await waitFor(() => !!host.events.view)
+  const player = joinRoom(session.code, { name: 'Макс', avatar: 1 }, guest.callbacks)
+  t.after(() => player.leave())
+  await waitFor(() => !!guest.events.view)
+  const other = joinRoom(session.code, { name: 'Макс', avatar: 2 }, duplicate.callbacks)
+  t.after(() => other.leave())
+  await waitFor(() => !!duplicate.events.closed)
+  assert.equal(duplicate.events.view, undefined)
+  assert.equal(host.events.view!.players.length, 2)
+  session.send({ type: 'kick', id: guest.events.view!.myId })
+  await waitFor(() => !!guest.events.closed)
+  assert.equal(host.events.view!.players.length, 1)
+})

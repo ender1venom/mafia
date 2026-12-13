@@ -1,0 +1,190 @@
+.playing .backdrop:after {background:linear-gradient(100deg,#06090be8,#070d10a1)}
+.playing .nav,.room {max-width:1240px}
+.playing .nav {min-height:84px;padding-block:14px}
+.room {padding:0 0 30px;animation:intro .35s both}
+.room-nav,.room-code,.room-actions,.connection,.room h2,.roster-head,.lobby-title,.phase-line,.phase-name,.phase-controls,.clock>div,.seat,.seat-btn,.empty-seat,.text-action,.deck-list>div,.deck-list button,.start-bar,.prompt,.mine,.chat-title,.channels,.channels button,.message,.compose,.message-by,.seat-name small {display:flex;align-items:center}
+.room-nav {padding:18px 0 23px;gap:18px;border-top:1px solid var(--line)}
+.room-code {gap:12px;min-height:46px}
+.room-code span {color:#c4c4be}
+.room-code b {font-size:23px;letter-spacing:.12em;font-weight:750;color:#f3d7a4}
+.room-code svg {width:17px}
+.room-code:hover {color:var(--gold)}
+.connection {gap:6px;font-size:13px;color:#a2c6b9}
+.connection.offline,.notice {color:#eabb8b}
+.notice {background:#322619ee;font-size:14px;padding:12px 18px;border-radius:8px;margin-bottom:15px}
+.room-actions {gap:12px;margin-left:auto}
+.room-actions .btn {min-height:44px;font-size:14px}
+.table-grid {display:grid;grid-template-columns:minmax(0,1.8fr) minmax(310px,1fr);gap:20px;align-items:start}
+.panel {border:1px solid var(--line);background:#13181bf5;box-shadow:0 20px 60px #0003;border-radius:17px;min-width:0}
+.table {padding:24px 27px;display:flex;flex-direction:column;gap:20px;min-height:min(590px,68svh)}
+.table h1 {font-size:clamp(30px,2.8vw,41px)}
+.lobby-title,.roster-head,.phase-line,.start-bar,.message-by {justify-content:space-between;gap:10px}
+.lobby-title,.phase-line {padding-bottom:18px;border-bottom:1px solid var(--line)}
+.btn.compact {font-size:13px;min-height:42px;padding-inline:13px;gap:7px}
+.roster-head {margin-bottom:11px;min-height:36px}
+.roster-head h2 {font:700 17px/1.3 'Manrope Variable',sans-serif;gap:9px}
+.roster-head h2 span,.deck-list small {font-size:13px;color:var(--muted);font-weight:550}
+.roster-head h2 svg,.deck-list h3 svg {color:var(--gold)}
+.text-action {min-height:38px;color:var(--gold);gap:8px;font-size:14px;font-weight:650;flex:none}
+.text-action:disabled {opacity:.5}
+.participants {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.seat,.empty-seat {min-height:63px;min-width:0;padding:0 5px 0 12px;border-radius:9px;background:#ffffff07;border:1px solid #ffffff12}
+.seat {animation:popup .27s both}
+.seat-btn {gap:11px;text-align:left;min-width:0;flex:1;align-self:stretch;padding-block:6px;padding-right:5px}
+.seat-btn .avatar {width:39px;height:39px;border-color:#9f8558a6}
+.seat-name {min-width:0;flex:1;overflow:hidden}
+.seat-name b {font-size:14px;display:block;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
+.seat-name em {color:var(--muted);font-style:normal;font-size:12px}
+.seat-name small {font-size:12px;gap:5px;color:var(--muted);overflow-wrap:anywhere}
+.seat-name small svg {width:13px;height:13px}
+.seat-name small .lucide-crown {color:var(--gold)}
+.remove {height:44px;width:36px;flex:none;color:var(--muted)}
+.remove:hover {color:#ff8b7c}
+.empty-seat {padding:10px;gap:7px;justify-content:center;font-size:13px;color:var(--muted);border:1px dashed var(--line);background:none}
+.selectable:hover,.selected {border-color:#cfa970;background:#f6b34f0d;color:var(--gold)}
+.eliminated {opacity:.62}
+.eliminated img {filter:grayscale(1)}
+.selectable .seat-btn>svg {width:19px;color:var(--gold)}
+.vote-count {flex:none;border-radius:6px;background:var(--red);width:22px;line-height:22px;text-align:center;color:white;font-weight:700;font-size:13px}
+.deck-list h3 {font:650 15px/1.3 'Manrope Variable',sans-serif}
+.deck-list small {margin-left:9px}
+.deck-list>div {gap:10px;flex-wrap:wrap;margin-top:12px}
+.deck-list button {position:relative;padding-right:5px}
+.deck-list img,.mine img {width:40px;height:56px;border-radius:5px;object-fit:cover;border:1px solid #c39e63}
+.deck-list button:hover,.mine:hover {transform:translateY(-3px)}
+.deck-list b {font-size:12px;position:absolute;bottom:-3px;right:0;background:#25211c;border:1px solid #765f3f;border-radius:5px;padding:1px 5px;color:#ebcf9b}
+.start-bar {border-top:1px solid var(--line);padding-top:19px;margin-top:auto;gap:16px}
+.start-bar p,.outcome p {font-size:14px;color:#c4c1ba}
+.start-bar .btn {min-width:172px;flex:none}
+.phase-line {gap:16px}
+.phase-name {gap:14px;margin-right:auto;animation:intro .3s both}
+.phase-name>svg {width:29px;height:29px;color:var(--gold);flex:none}
+.phase-name small {font-size:12px;text-transform:uppercase;letter-spacing:.12em;color:var(--gold)}
+.phase-controls {gap:8px}
+.clock {font-weight:750;font-size:19px;position:relative;padding:9px 3px;overflow:hidden}
+.clock>div {gap:8px;font-variant-numeric:tabular-nums}
+.clock svg {width:19px}
+.clock i {position:absolute;height:2px;background:var(--gold);bottom:1px;left:0;transition:width .3s linear}
+.clock.urgent {color:#ff847c}
+.clock.urgent i {background:currentColor}
+.prompt {gap:16px;min-height:66px}
+.prompt>div {flex:1;font-size:15px}
+.prompt small {display:block;color:var(--gold);font-size:13px;margin-top:4px}
+.mine {position:relative;flex-direction:column;flex:none}
+.mine img {width:49px;height:68px}
+.mine span {font-size:11px;line-height:1.8;color:var(--gold)}
+.outcome {text-align:center;padding:8px 0 20px;border-bottom:1px solid var(--line);animation:intro .4s both}
+.outcome svg {width:36px;height:36px;color:var(--gold);margin-bottom:10px}
+.outcome p {margin-top:7px}
+.chat {display:flex;flex-direction:column;height:clamp(520px,68svh,750px);position:sticky;top:18px;overflow:hidden}
+.chat-title {padding:22px 22px 19px;gap:10px;font-weight:700;font-size:17px;border-bottom:1px solid var(--line)}
+.chat-title svg {color:var(--gold)}
+.channels {gap:6px;padding:10px 14px 0}
+.channels button {flex:1;justify-content:center;gap:5px;padding:8px 4px;color:var(--muted);font-size:13px}
+.channels button[aria-pressed=true] {color:#ecd097;background:#b68c4b20;border-radius:7px}
+.channels svg {width:14px}
+.log {flex:1;min-height:0;overflow-y:auto;padding:12px 19px;scrollbar-width:thin;scrollbar-color:#89765a65 transparent;overscroll-behavior:contain}
+.empty-msg,.event {font-size:13px;line-height:1.6;color:#b4b1ac;text-align:center;padding:9px 8px;overflow-wrap:anywhere}
+.event.note {color:var(--gold);background:#e3b5670c;border-radius:8px}
+.message {gap:10px;align-items:start;margin:12px 0;animation:intro .22s both}
+.message>div {flex:1;min-width:0}
+.message .avatar {width:33px;height:33px;border-color:#d2b67c88}
+.message-by {color:#dec79d;font-size:13px}
+.message-by b {overflow-wrap:anywhere}
+.message-by time {color:var(--muted);font-size:11px}
+.message.own b {color:#9acec8}
+.message p {overflow-wrap:anywhere;margin-top:4px;line-height:1.45;font-size:14px}
+.compose {gap:7px;padding:15px;border-top:1px solid var(--line)}
+.compose input {margin:0;font-size:15px;font-weight:500}
+.compose button {background:var(--red);border-radius:8px;flex:none;width:45px;height:46px}
+.compose button:disabled {opacity:.45;background:#434748}
+.compose button:not(:disabled):hover {filter:brightness(1.18)}
+@media(max-width:1150px){
+ .table-grid {gap:14px}
+ .table {padding:20px;gap:15px}
+ .seat {padding-left:8px}
+ .seat-btn {gap:7px}
+ .lobby-title h1 {font-size:28px}
+ .phase-name {gap:8px}
+ .phase-name h1 {font-size:27px}
+}
+@media(max-width:960px){
+ .table-grid {grid-template-columns:1fr}
+ .chat {height:435px;position:static}
+ .table {min-height:0}
+ .connection {font-size:0}
+ .connection svg {width:18px;height:18px}
+}
+@media(max-width:720px){
+ .playing .nav {min-height:65px;padding-block:8px}
+ .room-nav {gap:7px;padding:11px 0 14px}
+ .room-code {display:grid;grid-template-columns:auto auto;column-gap:7px;row-gap:0;text-align:left}
+ .room-code span {font-size:11px;grid-column:span 2}
+ .room-code b {font-size:19px}
+ .room-code svg {width:15px}
+ .room-actions {gap:6px}
+ .room-actions .btn {width:44px;padding:0;border-radius:50%}
+ .room-actions .btn span {display:none}
+ .room-actions svg {width:19px}
+ .table {padding:15px}
+ .lobby-title {align-items:start;flex-direction:column;padding-bottom:10px;gap:5px}
+ .lobby-title .btn.compact {padding:0;border:none;background:none;box-shadow:none;color:var(--gold);min-height:37px}
+ .roster-head {margin-bottom:7px}
+ .roster-head h2 {font-size:15px;gap:5px}
+ .roster-head h2 svg {display:none}
+ .text-action {font-size:13px;gap:6px}
+ .seat-btn .avatar {width:32px;height:32px}
+ .phase-line {display:grid;grid-template-columns:1fr auto;gap:7px;padding-bottom:10px}
+ .phase-controls {grid-column:span 2}
+ .phase-controls .icon-btn {width:auto;flex:1;border-radius:8px;height:38px;font-size:12px;display:flex;justify-content:center;gap:6px}
+ .phase-controls .icon-btn:after {content:attr(title)}
+ .phase-controls svg {width:16px}
+ .prompt {gap:10px;flex-wrap:wrap}
+ .prompt>div {font-size:14px;min-width:130px}
+ .prompt .text-action {margin-left:auto}
+ .clock {font-size:16px}
+ .clock>div {gap:4px}
+ .clock svg {width:16px}
+ .phase-name>svg {width:20px}
+ .phase-name h1 {font-size:25px;overflow-wrap:anywhere}
+ .start-bar {align-items:stretch;flex-direction:column;gap:12px;padding-top:13px}
+ .start-bar p {font-size:13px}
+ .chat {height:410px}
+ .compose input {font-size:16px}
+ .chat-title {padding:16px}
+}
+@media(max-width:570px){
+ .participants {gap:6px}
+ .seat,.empty-seat {min-height:54px;padding:0 3px 0 6px}
+ .empty-seat {font-size:12px;text-align:center;gap:1px}
+ .seat-btn {gap:6px}
+ .seat-name b {font-size:12px}
+ .seat-name small {font-size:11px;gap:3px}
+ .remove {width:26px}
+ .remove svg {width:16px}
+ .seat-btn .avatar {width:27px;height:27px;padding:1px}
+ .seat-btn>svg {display:none}
+ .seat.selected {box-shadow:inset 0 0 0 1px #dfbb82}
+ .seat.selected .seat-name b:before {content:'✓ '}
+ .deck-list>div {gap:7px}
+ .deck-list img {width:35px;height:48px}
+}
+@media(max-width:379px){
+ .participants {grid-template-columns:1fr}
+ .phase-name h1 {font-size:22px}
+ .phase-name>svg,.clock svg {display:none}
+ .room-actions .btn,.room-actions .icon-btn {width:39px;height:39px;min-height:39px}
+ .room-nav .connection {display:none}
+ .seat-btn .avatar {width:34px;height:34px}
+ .seat-name b {font-size:14px}
+ .remove {width:39px}
+}
+.chat-shortcut {display:none}
+@media(max-width:960px){
+ .room-nav {position:sticky;top:0;z-index:2;background:linear-gradient(#080f12fa 80%,#080f12e8);border-bottom:1px solid var(--line);padding-inline:6px}
+ .chat-shortcut {display:inline-grid}
+ .chat-title {justify-content:space-between}
+ .chat-title span {flex:1}
+ .chat-title .clock {font-size:15px}
+ .chat {scroll-margin-top:105px}
+}
