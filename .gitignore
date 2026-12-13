@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.taste-skill/
+output/
+.playwright-cli/
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store
