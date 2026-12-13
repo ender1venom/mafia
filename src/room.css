@@ -50,7 +50,7 @@
 .deck-list small {margin-left:9px}
 .deck-list>div {gap:10px;flex-wrap:wrap;margin-top:12px}
 .deck-list button {position:relative;padding-right:5px}
-.deck-list img,.mine img {width:40px;height:56px;border-radius:5px;object-fit:cover;border:1px solid #c39e63}
+.deck-list img {width:40px;height:56px;border-radius:5px;object-fit:cover;border:1px solid #c39e63}
 .deck-list button:hover,.mine:hover {transform:translateY(-3px)}
 .deck-list b {font-size:12px;position:absolute;bottom:-3px;right:0;background:#25211c;border:1px solid #765f3f;border-radius:5px;padding:1px 5px;color:#ebcf9b}
 .start-bar {border-top:1px solid var(--line);padding-top:19px;margin-top:auto;gap:16px}
@@ -71,8 +71,8 @@
 .prompt>div {flex:1;font-size:15px}
 .prompt small {display:block;color:var(--gold);font-size:13px;margin-top:4px}
 .mine {position:relative;flex-direction:column;flex:none}
-.mine img {width:49px;height:68px}
-.mine span {font-size:11px;line-height:1.8;color:var(--gold)}
+.mine .role-card {width:44px;box-shadow:0 0 0 1px #c39e63}
+.mine>span:last-child {font-size:11px;line-height:1.8;color:var(--gold)}
 .outcome {text-align:center;padding:8px 0 20px;border-bottom:1px solid var(--line);animation:intro .4s both}
 .outcome svg {width:36px;height:36px;color:var(--gold);margin-bottom:10px}
 .outcome p {margin-top:7px}

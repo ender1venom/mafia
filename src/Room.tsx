@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
-import { Bot, Check, CircleDashed, Copy, Crown, Eye, FastForward, Link2, Lock, LogOut, MessageCircle, Moon, Pause, Play, Plus, SendHorizontal, Settings, Skull, Sparkles, Sunrise, Sun, Timer, UserMinus, Users, Vote, Wifi, WifiOff, X } from 'lucide-react'
+import { Bot, Check, CircleDashed, Copy, Crown, Eye, FastForward, Link2, Lock, LogOut, MessageCircle, Moon, Pause, Play, SendHorizontal, Settings, Skull, Sparkles, Sunrise, Sun, Timer, UserMinus, Users, Vote, Wifi, WifiOff, X } from 'lucide-react'
 import { Avatar, Card, Modal, teamName } from './Cards'
 import { PASS, PHASE_NAMES, ROLE_INFO, ROLES } from './types'
 import type { Action, Channel, Player, Role, View } from './types'
@@ -111,7 +111,7 @@ function PhaseBar({view:v,send,show}:{show:()=>void}&Table){
       </div>}
     </div>
     <div className="prompt">
-      <button className="mine" onClick={show} aria-label="Моя карта"><img src={'./art/'+me.role+'.webp'} alt=""/><span>Моя карта</span></button>
+      <button className="mine" onClick={show} aria-label="Моя карта"><Card role={me.role!} back/><span>Моя карта</span></button>
       <div><b>{message}</b>
         {!!v.selection&&<small>{v.selection===PASS?'Вы пропускаете ход':'Ваш выбор — '+current?.name}</small>}
         {check&&v.phase==='morning'&&<small><Lock size={12}/> {check.text}</small>}

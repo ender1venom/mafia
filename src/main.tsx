@@ -174,7 +174,7 @@ function App(){
     switch(popup){
       case 'settings':return view&&<Modal title="Настройки комнаты" close={close} wide><RoomSettings view={view} close={close} send={send}/></Modal>
       case 'profile':return <Modal title="Профиль игрока" close={close}><ProfileForm profile={me} view={view} onSave={p=>{saveProfile(p);if(view)send({type:'profile',...p});close()}}/></Modal>
-      case 'library':return <Modal title="Карты ролей" wide close={close}><Library initial={role}/></Modal>
+      case 'library':return <Modal key="library" title="Карты ролей" wide close={close}><Library initial={role}/></Modal>
       case 'rules':return <Modal title="Как играть" wide close={close}><Rules open={()=>library()}/></Modal>
       case 'join':return <Modal title="Войти в комнату" close={close}><ProfileForm profile={profile} joinCode={code} onSave={join}/>{toast&&<p className="error" role="alert">{toast}</p>}</Modal>
       case 'leave':return <Modal title={session.current?.isHost?'Закрыть комнату?':'Выйти из комнаты?'} close={close}>
