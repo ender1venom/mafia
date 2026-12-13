@@ -2,6 +2,8 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { GameEngine } from '../src/engine'
+import { findMentions } from '../src/mentions'
+import { REACTIONS } from '../src/types'
 import { autoDeck, deckError, defaultSettings, PASS, PRESETS, ROLES,
   type Action, type Profile, type Role, type Settings } from '../src/types'
 
@@ -100,6 +102,36 @@ test('Manual deck can be prepared in advance, but cards must match seats at the 
   assert.deepEqual(view(g).deck, autoDeck(6))
 })
 
+test('Mentions recognize full Unicode names and punctuation, skip emails and preserve offsets', () => {
+  const players = [{id:'x', name:'Роза'}, {id:'y', name:'Роза К.'}, {id:'z', name:'(A+B)'}]
+  const text = '📣 @роза К., @Роза! @(A+B) 📧 test@Роза @Розалинда @Кто'
+  const mentions = findMentions(text, players)
+  assert.deepEqual(mentions.map(m=>[m.id,text.slice(m.start,m.end)]),
+    [['y','@роза К.'],['x','@Роза'],['z','@(A+B)']])
+  assert.equal(findMentions('@Роза '.repeat(30), players).length, 16)
+})
+
+test('Seven reactions are allowed only on player messages and survive a restored table', () => {
+  const g = room()
+  assert.equal(new Set(REACTIONS).size, 7)
+  assert.ok(g.dispatch('p1', {type:'react',messageId:1,reaction:'😂'}, now))
+  ok(g,{type:'chat',channel:'town',text:'Как дела, @Игрок 2?'})
+  const messageId=view(g).messages.at(-1)!.id
+  for (const reaction of REACTIONS) {
+    ok(g,{type:'react',messageId,reaction},'p1')
+    assert.deepEqual(view(g).messages.at(-1)!.reactions,{p1:reaction})
+  }
+  assert.ok(g.dispatch('p1',{type:'react',messageId,reaction:'💚'} as unknown as Action,now))
+  ok(g,{type:'profile',name:'Ренат',avatar:1},'p2')
+  const saved=GameEngine.restore(g.serialize())
+  const m=view(saved,'p2').messages.at(-1)!
+  assert.equal(m.mentions?.[0].id,'p2')
+  assert.equal(m.text,'Как дела, @Игрок 2?')
+  assert.equal(m.reactions?.p1,'🔥')
+  ok(saved,{type:'start'})
+  assert.ok(saved.dispatch('p1',{type:'react',messageId,reaction:'🔥'},now))
+})
+
 test('Snapshots protect hidden information, channels and private checks. Mafia sees allies only', () => {
   const g = night(10)
   const citizen = role(g, 'citizen')
@@ -115,6 +147,11 @@ test('Snapshots protect hidden information, channels and private checks. Mafia s
   assert.ok(g.dispatch(citizen, { type: 'chat', channel: 'town', text: 'Нет' }, now))
   ok(g, { type: 'chat', channel: 'mafia', text: 'Секрет' }, mafia)
   assert.equal(view(g, don).messages.at(-1)?.text, 'Секрет')
+  const secret = view(g,don).messages.at(-1)!.id
+  ok(g, { type:'react', messageId:secret, reaction:'🤔' }, don)
+  assert.ok(g.dispatch(citizen,{ type:'react', messageId:secret, reaction:'🔥' },now))
+  assert.deepEqual(view(g,mafia).messages.at(-1)?.reactions,{[don]:'🤔'})
+  assert.ok(!view(g,citizen).messages.some(m=>m.id===secret))
   assert.ok(!JSON.stringify(view(g, citizen)).includes('Секрет'))
   choose(g, detective, maniac)
   choose(g, mafia, citizen)
@@ -123,9 +160,14 @@ test('Snapshots protect hidden information, channels and private checks. Mafia s
   skip(g)
   const report = view(g, detective).messages.find(m => m.private)
   assert.match(report?.text ?? '', /маньяк/)
+  assert.ok(g.dispatch(detective,{ type:'react', messageId:report!.id, reaction:'👍' },now))
+  assert.ok(g.dispatch(don,{ type:'react', messageId:secret, reaction:'👍' },now))
   assert.equal(view(g, don).messages.some(m => m.private), false)
   assert.deepEqual(view(g, citizen).canSend, ['dead'])
   ok(g, { type: 'chat', channel: 'dead', text: 'Призрак' }, citizen)
+  const deadMessage=view(g,citizen).messages.at(-1)!.id
+  ok(g,{type:'react',messageId:deadMessage,reaction:'😂'},citizen)
+  assert.ok(g.dispatch(don,{type:'react',messageId:deadMessage,reaction:'😂'},now))
   assert.ok(!JSON.stringify(view(g, detective)).includes('Призрак'))
   assert.ok(g.dispatch(mafia, { type: 'chat', channel: 'mafia', text: 'Нет' }, now))
 })

@@ -120,6 +120,9 @@ export type Player = Profile & {
   votes: number
 }
 export type Channel = 'town' | 'mafia' | 'dead'
+export const REACTIONS = ['👍', '👎', '😂', '❤️', '😮', '🤔', '🔥'] as const
+export type Reaction = typeof REACTIONS[number]
+export type Mention = { id: string; start: number; end: number }
 export type Message = {
   id: number
   round: number
@@ -128,6 +131,9 @@ export type Message = {
   /** System messages have no sender. */
   sender: Profile | null
   text: string
+  mentions?: Mention[]
+  /** One reaction per player, indexed by their public seat ID. */
+  reactions?: Record<string, Reaction>
   private?: boolean
 }
 export type Action =
@@ -138,6 +144,7 @@ export type Action =
   | { type: 'start' | 'pause' | 'resume' | 'skip' | 'rematch' }
   | { type: 'choose'; target: string }
   | { type: 'chat'; channel: Channel; text: string }
+  | { type: 'react'; messageId: number; reaction: Reaction }
 
 /** A vote/action target ID reserved for abstaining. */
 export const PASS = '__pass__'

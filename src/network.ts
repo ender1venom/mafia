@@ -132,17 +132,23 @@ function persist(saved: Saved) {
   try { sessionStorage.setItem(storageKey, JSON.stringify(saved)) } catch { /* Play without persistence. */ }
 }
 
-// Each reliable, ordered link gets its own filtered chat history once.
-// Subsequent snapshots carry only new messages and the list of visible IDs.
-const sent = new WeakMap<Link, { signature: string; history: Set<number> }>()
+// Only reactions can change on an existing message. Compare each visible
+// message with the last snapshot actually sent, including after relay batching.
+const sent = new WeakMap<Link, { signature: string; reactions: Map<number, string> }>()
 function sendView(link: Link, view: View, relayHost?: string) {
-  const history = view.messages.map(m => m.id)
   const previous = sent.get(link)
+  const reactions = new Map<number, string>()
+  const updates = view.messages.filter(message => {
+    const state = JSON.stringify(message.reactions ?? {})
+    reactions.set(message.id, state)
+    return previous?.reactions.get(message.id) !== state
+  })
+  const history = Array.from(reactions.keys())
   const signature = JSON.stringify({ ...view, remainingMs: 0, messages: history })
-  if (signature === previous?.signature) return
-  if (previous) view.messages = view.messages.filter(m => !previous.history.has(m.id))
+  if (!updates.length && signature === previous?.signature) return
+  view.messages = updates
   link.send({ type: 'view', view, history, relayHost } satisfies HostMessage)
-  sent.set(link, { signature, history: new Set(history) })
+  sent.set(link, { signature, reactions })
 }
 
 function hostRoom(saved: Saved, callbacks: Callbacks) {
@@ -247,7 +253,7 @@ function hostRoom(saved: Saved, callbacks: Callbacks) {
         if (!view) return
         const action = data.action
         let error: string | null
-        if (!['chat', 'profile', 'choose'].includes(action?.type)) error = 'Доступно только ведущему'
+        if (!['chat', 'react', 'profile', 'choose'].includes(action?.type)) error = 'Доступно только ведущему'
         else if (view.round !== data.round || view.phase !== data.phase) error = 'Этап уже сменился'
         else error = game.dispatch(id, action, now)
         if (error) link.send({ type: 'error', message: error, fatal: false } satisfies HostMessage)

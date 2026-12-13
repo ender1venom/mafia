@@ -87,19 +87,42 @@
 .log {flex:1;min-height:0;overflow-y:auto;padding:12px 19px;scrollbar-width:thin;scrollbar-color:#89765a65 transparent;overscroll-behavior:contain}
 .empty-msg,.event {font-size:13px;line-height:1.6;color:#b4b1ac;text-align:center;padding:9px 8px;overflow-wrap:anywhere}
 .event.note {color:var(--gold);background:#e3b5670c;border-radius:8px}
-.message {gap:10px;align-items:start;margin:12px 0;animation:intro .22s both}
-.message>div {flex:1;min-width:0}
+.message {gap:8px 10px;align-items:start;flex-wrap:wrap;margin:15px 0;animation:intro .22s both}
+.message-content {flex:1;min-width:0}
 .message .avatar {width:33px;height:33px;border-color:#d2b67c88}
-.message-by {color:#dec79d;font-size:13px}
-.message-by b {overflow-wrap:anywhere}
-.message-by time {color:var(--muted);font-size:11px}
+.message-by {color:#dec79d;font-size:13px;gap:6px;min-height:25px}
+.message-by b,.message-by .author {overflow-wrap:anywhere;text-align:left;font-weight:750}
+.message-by .author:hover {text-decoration:underline;text-underline-offset:3px}
+.message-by time {color:var(--muted);font-size:11px;margin-left:auto}
 .message.own b {color:#9acec8}
-.message p {overflow-wrap:anywhere;margin-top:4px;line-height:1.45;font-size:14px}
-.compose {gap:7px;padding:15px;border-top:1px solid var(--line)}
-.compose input {margin:0;font-size:15px;font-weight:500}
-.compose button {background:var(--red);border-radius:8px;flex:none;width:45px;height:46px}
-.compose button:disabled {opacity:.45;background:#434748}
-.compose button:not(:disabled):hover {filter:brightness(1.18)}
+.message p {overflow-wrap:anywhere;line-height:1.55;font-size:14px}
+.message mark {color:#f1ce94;background:#dca35120;border-radius:5px;padding:1px 3px;font-weight:700}
+.message mark.mentioned-me {color:#a5e6dc;background:#51b7a72b}
+.reaction-toggle {display:grid;place-items:center;width:32px;height:32px;flex:none;color:#aaaead;border-radius:50%;margin:-3px -5px -3px 0}
+.reaction-toggle:hover,.reaction-toggle[aria-expanded=true] {color:var(--gold);background:#dfbb8219}
+.reaction-counts {display:flex;gap:5px;flex-wrap:wrap;margin-top:6px}
+.reaction-counts button {display:flex;align-items:center;gap:5px;min-height:29px;padding:2px 8px;font-size:12px;color:#e1daca;border-radius:16px;border:1px solid var(--line);background:#ffffff05;animation:popup .18s both}
+.reaction-counts span {font-size:15px;line-height:1.2}
+.reaction-counts button[aria-pressed=true] {color:#f6d7a0;border-color:#c99f62aa;background:#d69f461f}
+.reaction-picker {flex:0 0 100%;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));padding:4px;border-radius:14px;border:1px solid #d4b27e50;background:#23282a;animation:popup .16s both}
+.reaction-picker button {font-size:21px;border-radius:10px;min-height:38px}
+.reaction-picker button[aria-pressed=true],.reaction-picker button:hover,.reaction-counts button:enabled:hover {background:#efc48524}
+.reaction-picker button:hover {transform:translateY(-2px)}
+.compose {gap:7px;padding:13px;position:relative;border-top:1px solid var(--line)}
+.compose input {margin:0;font-size:15px;font-weight:500;padding:10px 8px 10px 41px;height:46px}
+.compose .send {background:var(--red);border-radius:8px;flex:none;width:45px;height:46px}
+.compose .send:disabled {opacity:.45;background:#434748}
+.compose .send:enabled:hover {filter:brightness(1.18)}
+.mention-toggle {display:grid;place-items:center;position:absolute;left:16px;width:36px;height:40px;border-radius:7px;color:#c5b9a5}
+.mention-toggle:disabled {opacity:.5}
+.mention-toggle:enabled:hover,.mention-toggle[aria-expanded=true] {color:var(--gold);background:#e3b56718}
+.mention-list {position:absolute;bottom:calc(100% - 6px);left:13px;right:13px;max-height:213px;overflow:auto;overscroll-behavior:contain;padding:5px;scrollbar-width:thin;background:#202629;border:1px solid #e3bd8055;border-radius:12px;box-shadow:0 10px 32px #0008;animation:popup .15s both}
+.mention-list button {width:100%;display:flex;align-items:center;gap:9px;text-align:left;border-radius:7px;padding:6px 9px;font-size:14px}
+.mention-list button[aria-selected=true],.mention-list button:hover {color:var(--gold);background:#ddb16a1c}
+.mention-list .avatar {width:31px;height:31px}
+.mention-list span {overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-weight:650}
+.mention-list small,.mention-list svg {color:var(--muted)}
+.mention-list small {margin-left:auto}
 @media(max-width:1150px){
  .table-grid {gap:14px}
  .table {padding:20px;gap:15px}

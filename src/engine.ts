@@ -1,8 +1,9 @@
 import {
-  autoDeck, AVATAR_IDS, deckError, defaultSettings, DURATION_LIMITS, PASS, PHASE_NAMES, ROLE_INFO, ROLES, TIMED_PHASES,
+  autoDeck, AVATAR_IDS, deckError, defaultSettings, DURATION_LIMITS, PASS, PHASE_NAMES, REACTIONS, ROLE_INFO, ROLES, TIMED_PHASES,
   type Action, type Channel, type Deck, type Message, type Phase, type Profile, type Role, type Settings,
   type Team, type TimedPhase, type View, type Winner,
 } from './types'
+import { findMentions } from './mentions'
 
 interface Seat extends Profile {
   bot: boolean
@@ -35,6 +36,10 @@ interface State {
   winner: Winner | null
   quietRounds: number
   aliveAtStart: number
+  botDiscussion?: {
+    speakers: Record<string, string[]>
+    replies: { bot: string; speaker: string; target: string }[]
+  }
 }
 
 const BOT_NAMES = [
@@ -43,7 +48,7 @@ const BOT_NAMES = [
 ]
 const TEAM_NAMES = { town: 'на стороне города', mafia: 'мафия', maniac: 'маньяк' }
 const ENDING = { town: 'Город победил!', mafia: 'Мафия победила!', maniac: 'Маньяк победил!', draw: 'Ничья!' }
-const controls = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u
+const controls = /[\p{Cc}\p{Cf}\p{Cs}\p{Zl}\p{Zp}]/u
 
 function randomInt(n: number): number {
   const uint = crypto.getRandomValues(new Uint32Array(1))[0]
@@ -165,6 +170,7 @@ export class GameEngine {
     this.log(p.name + ' покидает комнату.', now)
     if (s.phase === 'lobby') {
       s.seats = s.seats.filter(q => q !== p)
+      for (const m of s.messages) if (m.reactions) delete m.reactions[p.id]
     } else {
       p.left = true
       p.online = false
@@ -222,10 +228,10 @@ export class GameEngine {
     if (!p || !p.online || p.bot || p.left) return 'Игрок не в комнате'
     if (!action || typeof action !== 'object' || typeof action.type !== 'string') return 'Неизвестное действие'
     const { type } = action
-    if (id !== this.hostId && !['chat', 'profile', 'choose'].includes(type)) return 'Только для ведущего'
+    if (id !== this.hostId && !['chat', 'react', 'profile', 'choose'].includes(type)) return 'Только для ведущего'
     if (s.deadline !== null && s.pausedAt === null && now >= s.deadline) {
       this.tick(now)
-      if (type === 'choose' || type === 'skip' || type === 'chat') return 'Время этапа истекло'
+      if (type === 'choose' || type === 'skip' || type === 'chat' || type === 'react') return 'Время этапа истекло'
     }
     if (['profile', 'kick', 'addBot', 'start', 'settings'].includes(type) && s.phase !== 'lobby')
       return 'Доступно только в лобби'
@@ -296,14 +302,25 @@ export class GameEngine {
         p.choice = action.target
         if (this.allVoted()) this.advance(now)
         return null
+      case 'react': {
+        const m = s.messages.find(m => m.id === action.messageId)
+        if (!m?.sender || m.to || m.private || !this.canSend(p).includes(m.channel) ||
+            !REACTIONS.includes(action.reaction)) return 'Реакция недоступна'
+        const reactions = m.reactions ??= {}
+        if (reactions[id] === action.reaction) delete reactions[id]
+        else reactions[id] = action.reaction
+        return null
+      }
       case 'chat': {
         if (!this.canSend(p).includes(action.channel)) return 'Сейчас нельзя писать в этот чат'
-        const text = typeof action.text === 'string' ? action.text.trim() : ''
-        if (!text || text.length > 300 || /[\u0000-\u0008\u000b-\u001f\u007f\u202a-\u202e\u2066-\u2069]/u.test(text))
+        const text = typeof action.text === 'string' ? action.text.trim().normalize() : ''
+        if (!text || text.length > 300 || /[\p{Cs}\u0000-\u0008\u000b-\u001f\u007f\u202a-\u202e\u2066-\u2069]/u.test(text))
           return 'Сообщение должно содержать от 1 до 300 символов'
         if (p.lastChat !== null && now - p.lastChat < 400) return 'Пишите чуть медленнее'
         p.lastChat = now
-        this.log(text, now, action.channel, p)
+        const mentions = this.log(text, now, action.channel, p)
+        if (s.phase === 'discussion' && action.channel === 'town' && mentions.length)
+          this.noteMentions(p, mentions.map(m => m.id), now)
         return null
       }
       default: return 'Неизвестное действие'
@@ -335,13 +352,16 @@ export class GameEngine {
 
   private log(text: string, at: number, channel: Channel = 'town', sender?: Seat, to?: string) {
     const s = this.state
+    const mentions = sender ? findMentions(text, s.seats) : []
     s.messages.push({
       id: ++s.messageId, round: s.round, at, channel, sender: sender ? profile(sender) : null, text,
+      ...(mentions.length ? { mentions } : {}),
       ...(to ? { private: true, to } : {}),
     })
     // Bound each channel separately, so the town cannot push a private investigation off the log.
     const messages = s.messages.filter(m => m.channel === channel && m.to === to)
     if (messages.length > (to ? 24 : 80)) s.messages.splice(s.messages.indexOf(messages[0]), 1)
+    return mentions
   }
 
   private channels(p: Seat): Channel[] {
@@ -424,6 +444,7 @@ export class GameEngine {
 
   private enter(phase: TimedPhase, now: number) {
     const s = this.state
+    if (phase === 'night' || phase === 'reveal') s.botDiscussion = undefined
     s.phase = phase
     s.pausedAt = null
     const duration = s.settings.durations[phase] * 1000
@@ -551,6 +572,7 @@ export class GameEngine {
     if (!winner) return false
     s.winner = winner
     s.phase = 'finished'
+    s.botDiscussion = undefined
     s.deadline = null
     s.pausedAt = null
     s.lastWordsId = null
@@ -567,25 +589,85 @@ export class GameEngine {
     return true
   }
 
+  private noteMentions(p: Seat, ids: string[], now: number) {
+    const s = this.state
+    if (!p.alive || p.bot || s.phase !== 'discussion' || !ids.length || s.deadline === null) return
+    const { speakers, replies } = s.botDiscussion ??= { speakers: {}, replies: [] }
+    const fresh: Seat[] = []
+    for (const q of this.living()) {
+      if (p === q || !ids.includes(q.id)) continue
+      const active = (speakers[q.id] ?? []).filter(id => this.find(id)?.alive)
+      if (active.length >= 3 || active.includes(p.id)) continue
+      speakers[q.id] = [...active, p.id]
+      fresh.push(q)
+    }
+
+    // Use the normal bot clock, including pause/resume. A reply replaces a generic remark.
+    if (!fresh.length || replies.length >= 2) return
+    const options = fresh.filter(q => !replies.some(r => r.target === q.id || r.bot === q.id))
+    const target = options.find(q => q.bot) ?? options[0]
+    if (!target) return
+    const free = this.living().filter(q => q.bot && !replies.some(r => r.bot === q.id))
+    const scheduled = free.find(q => q.due !== null)
+    const bot = target.bot ? target : scheduled ?? free[0]
+    if (!bot) return
+    const start = s.pausedAt ?? now
+    const prior = replies.length ? this.find(replies[0].bot)?.due : null
+    const due = Math.max(start + 1100 + randomInt(1000), prior ? prior + 800 : 0)
+    if (due >= s.deadline) return
+    if (bot.due === null && scheduled) scheduled.due = null
+    bot.due = due
+    replies.push({ bot: bot.id, speaker: p.id, target: target.id })
+  }
+
+  private botVote(p: Seat): string | null {
+    const legal = this.targets(p).filter(id => team(p) !== 'mafia' || team(this.find(id)!) !== 'mafia')
+    const verified = legal.filter(id => p.checked[id] && p.checked[id] !== 'town')
+    if (verified.length) return verified[randomInt(verified.length)]
+    const pool = legal.filter(id => !p.checked[id]).flatMap(id => {
+      const speakers = this.state.botDiscussion?.speakers[id] ?? []
+      const weight = 1 + 3 * speakers.filter(who => this.find(who)?.alive).length
+      return Array<string>(weight).fill(id)
+    })
+    return pool.length ? pool[randomInt(pool.length)] : this.canPass(p) ? PASS : null
+  }
+
   private runBots(now: number, force = false): boolean {
     const s = this.state
+    if (s.phase === 'discussion' && (force || now >= s.deadline!)) return false
     const ready = s.seats.filter(p => p.bot && p.due !== null && (force || p.due <= now))
       .sort((a, b) => a.due! - b.due!)
     for (const p of ready) {
       const at = Math.min(now, p.due!)
       p.due = null
-      const targets = shuffle(this.targets(p))
-      const suspects = shuffle(this.living().filter(q => q !== p && (team(p) !== 'mafia' || team(q) !== 'mafia')))
-      const known = suspects.find(q => p.checked[q.id] && p.checked[q.id] !== 'town')
       if (s.phase === 'night') {
+        const targets = shuffle(this.targets(p))
         if (team(p) === 'mafia') {
           const ally = this.living().find(q => team(q) === 'mafia' && q.choice && targets.includes(q.choice))
           p.choice = ally?.choice ?? targets[0] ?? PASS
         } else if (p.role === 'detective') p.choice = targets.find(id => !p.checked[id]) ?? targets[0] ?? PASS
         else p.choice = targets[0] ?? PASS
-      } else if (s.phase === 'discussion' && suspects.length) {
-        if (known) this.log('Моя проверка показала, что ' + known.name + ' — ' + TEAM_NAMES[p.checked[known.id]] + '.', at, 'town', p)
-        else {
+      } else if (s.phase === 'discussion' && p.alive) {
+        const replies = s.botDiscussion?.replies ?? []
+        const reply = replies.find(r => r.bot === p.id)
+        if (reply) {
+          const speaker = this.find(reply.speaker)
+          const target = this.find(reply.target)
+          if (!speaker?.alive || !target?.alive) continue
+          const direct = target === p
+          const questions = direct
+            ? ['почему именно я?', 'чем я вызываю подозрения?']
+            : ['что скажешь? Хочу услышать твою версию.', 'как думаешь, почему подозревают тебя?']
+          const question = questions[replies.indexOf(reply)]
+          this.log('@' + (direct ? speaker : target).name + ', ' + question, at, 'town', p)
+        } else {
+          const suspects = shuffle(this.living().filter(q => q !== p && (team(p) !== 'mafia' || team(q) !== 'mafia')))
+          if (!suspects.length) continue
+          const known = suspects.find(q => p.checked[q.id] && p.checked[q.id] !== 'town')
+          if (known) {
+            this.log('Моя проверка показала, что ' + known.name + ' — ' + TEAM_NAMES[p.checked[known.id]] + '.', at, 'town', p)
+            continue
+          }
           const name = suspects[0].name
           const phrases = [
             name + ', кого подозреваешь?', 'Не даёт покоя одна кандидатура — ' + name + '.',
@@ -595,8 +677,7 @@ export class GameEngine {
           this.log(phrases[randomInt(phrases.length)], at, 'town', p)
         }
       } else if (isVote(s.phase)) {
-        const target = known && targets.includes(known.id) ? known : suspects.find(q => targets.includes(q.id))
-        p.choice = target?.id ?? (s.settings.allowSkip ? PASS : targets[0] ?? null)
+        p.choice = this.botVote(p)
       } else if (s.phase === 'lastWords') {
         this.log(team(p) === 'town' ? 'Вы ошиблись. Присмотритесь к тем, кто голосовал против меня.' :
           'Удачи тем, кто остался за столом.', at, 'town', p)

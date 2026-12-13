@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { setTimeout as sleep } from 'node:timers/promises'
+import { isDeepStrictEqual } from 'node:util'
 import { createRoom, joinRoom, normalizeCode, roomLink, validCode, type Callbacks } from '../src/network'
-import type { View } from '../src/types'
+import type { Reaction, View } from '../src/types'
 
 // Browser-like lifecycle on Node's real BroadcastChannel. No network or
 // running server is required for these tests.
@@ -74,6 +75,47 @@ test('A guest receives private snapshots, chat history and the host close event'
   assert.equal(view.messages.filter(m => m.text === 'Привет!').length, 1)
   session.leave()
   await waitFor(() => !!guest.events.closed)
+})
+
+test('Guests receive mentions and reaction-only updates without adding or duplicating messages', async t => {
+  const host = subscriber(), first = subscriber(), second = subscriber()
+  const observers = [host, first, second]
+  const session = createRoom({ name: 'Анна', avatar: 0 }, host.callbacks)
+  t.after(() => session.leave())
+  await waitFor(() => !!host.events.view)
+  const a = joinRoom(session.code, { name: 'Роза', avatar: 1 }, first.callbacks)
+  const b = joinRoom(session.code, { name: 'Лев', avatar: 2 }, second.callbacks)
+  t.after(() => { a.leave(); b.leave() })
+  await waitFor(() => observers.every(o => o.events.view?.players.length === 3))
+
+  const text = 'Привет, @Роза!'
+  session.send({ type: 'chat', channel: 'town', text })
+  await waitFor(() => observers.every(o => o.events.view!.messages.at(-1)?.text === text))
+  const ids = host.events.view!.messages.map(m => m.id)
+  const messageId = ids.at(-1)!
+  const rose = first.events.view!.myId, leo = second.events.view!.myId
+  const mentions = [{ id: rose, start: text.indexOf('@'), end: text.indexOf('!') }]
+
+  async function check(expected: Record<string, Reaction>) {
+    await waitFor(() => observers.every(o =>
+      isDeepStrictEqual(o.events.view!.messages.at(-1)?.reactions ?? {}, expected)))
+    for (const { events } of observers) {
+      assert.equal(events.error, undefined)
+      assert.deepEqual(events.view!.messages.map(m => m.id), ids)
+      assert.deepEqual(events.view!.messages.at(-1)!.mentions, mentions)
+    }
+  }
+  await check({})
+  a.send({ type: 'react', messageId, reaction: '👍' })
+  await check({ [rose]: '👍' })
+  b.send({ type: 'react', messageId, reaction: '😂' })
+  await check({ [rose]: '👍', [leo]: '😂' })
+  a.send({ type: 'react', messageId, reaction: '❤️' })
+  await check({ [rose]: '❤️', [leo]: '😂' })
+  a.send({ type: 'react', messageId, reaction: '❤️' })
+  await check({ [leo]: '😂' })
+  b.send({ type: 'react', messageId, reaction: '😂' })
+  await check({})
 })
 
 test('Duplicate names are rejected and kicking a guest clears just their seat', async t => {

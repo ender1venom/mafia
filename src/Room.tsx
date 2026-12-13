@@ -1,9 +1,9 @@
-import { useEffect, useRef, useState } from 'react'
-import type { FormEvent } from 'react'
-import { Bot, Check, CircleDashed, Copy, Crown, Eye, FastForward, Link2, Lock, LogOut, MessageCircle, Moon, Pause, Play, SendHorizontal, Settings, Skull, Sparkles, Sunrise, Sun, Timer, UserMinus, Users, Vote, Wifi, WifiOff, X } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { Bot, Check, CircleDashed, Copy, Crown, Eye, FastForward, Link2, Lock, LogOut, MessageCircle, Moon, Pause, Play, Settings, Skull, Sparkles, Sunrise, Sun, Timer, UserMinus, Users, Vote, Wifi, WifiOff, X } from 'lucide-react'
+import { Chat } from './Chat'
 import { Avatar, Card, Modal, teamName } from './Cards'
 import { PASS, PHASE_NAMES, ROLE_INFO, ROLES } from './types'
-import type { Action, Channel, Player, Role, View } from './types'
+import type { Action, Player, Role, View } from './types'
 import { roomLink, type Status } from './network'
 
 interface Props {
@@ -16,7 +16,6 @@ interface Props {
   library:(r?:Role|null)=>void
 }
 type Table = Pick<Props,'view'|'send'>
-const channelText={town:'Общий',mafia:'Мафия',dead:'Выбывшие'}
 const connectionText={online:'В сети',connecting:'Подключение…',local:'Локально',reconnecting:'Переподключение…',relay:'Через сервер'}
 const results={town:'Город победил!',mafia:'Мафия победила!',maniac:'Маньяк победил!',draw:'Ничья!'}
 
@@ -29,50 +28,6 @@ function Clock({view:v}:{view:View}) {
   const ms=Math.max(0,v.deadline===null?v.remainingMs:v.deadline-now)
   const s=Math.ceil(ms/1000)
   return <div className={'clock'+(s<=5?' urgent':'')}><div><Timer/>{Math.floor(s/60)}:{String(s%60).padStart(2,'0')}</div><i style={{width:Math.min(100,100*ms/v.durationMs)+'%'}}/></div>
-}
-
-function Chat({view:v, send}:Table){
-  const [drafts,setDrafts]=useState<Partial<Record<Channel,string>>>({})
-  const [tab,setTab]=useState<Channel>('town')
-  const end=useRef<HTMLDivElement>(null)
-  const channel=v.channels.includes(tab)?tab:'town'
-  const permitted=v.canSend.includes(channel)
-  const visible=v.messages.filter(m=>m.channel===channel)
-  const draft=drafts[channel]??''
-  const npc=v.players.find(p=>p.id===v.lastWordsId)
-  useEffect(()=>{
-    setTab(v.canSend.includes('mafia')?'mafia':v.canSend.includes('dead')?'dead':'town')
-  },[v.phase, v.canSend.join()])
-  useEffect(()=>{
-    const log=end.current
-    if(log)log.scrollTop=log.scrollHeight
-  },[channel,visible.at(-1)?.id])
-  useEffect(()=>{
-    if(v.phase==='lobby')setDrafts({})
-  },[v.phase])
-  const locked=channel==='mafia'?'Чат откроется ночью':v.phase==='lastWords'?'Слово у '+(npc?.name??'игрока'):v.phase==='night'?'Город спит':v.phase==='reveal'?'Идёт раздача карт':'Только чтение'
-  function submit(e:FormEvent){
-    e.preventDefault()
-    if(!draft.trim()||!permitted)return
-    send({type:'chat',channel,text:draft.trim()})
-    setDrafts(old=>({...old,[channel]:''}))
-  }
-  return <aside className="chat panel" id="chat">
-    <div className="chat-title"><MessageCircle/><span>Чат комнаты</span>{!!v.durationMs&&<div className="chat-shortcut"><Clock view={v}/></div>}</div>
-    {v.channels.length>1&&<div className="channels">{v.channels.map(c=><button key={c} onClick={()=>setTab(c)} aria-pressed={channel===c}>{c!=='town'&&<Lock/>}{channelText[c]}</button>)}</div>}
-    <div className="log" ref={end} role="log" aria-label="Сообщения">
-      {!visible.length&&<p className="empty-msg">{channel==='mafia'?'Здесь только участники мафии.':'Живые не видят этот чат.'}</p>}
-      {visible.map(m=>m.sender?<div key={m.id} className={'message'+(m.sender.id===v.myId?' own':'')}>
-        <Avatar index={m.sender.avatar}/>
-        <div><div className="message-by"><b>{m.sender.name}</b><time>{new Date(m.at).toLocaleTimeString('ru',{hour:'2-digit',minute:'2-digit'})}</time></div>
-        <p>{m.text}</p></div>
-      </div>:<div className={'event'+(m.private?' note':'')} key={m.id}>{m.private&&<Lock size={13}/>} {m.text}</div>)}
-    </div>
-    <form onSubmit={submit} className="compose">
-      <input key={channel} aria-label="Сообщение" value={draft} onChange={e=>setDrafts({...drafts,[channel]:e.target.value})} disabled={!permitted} placeholder={permitted?channel==='mafia'?'Сообщение мафии…':'Сообщение…':locked} maxLength={300} autoComplete="off"/>
-      <button aria-label="Отправить" disabled={!permitted||!draft.trim()}>{permitted?<SendHorizontal/>:<Lock/>}</button>
-    </form>
-  </aside>
 }
 
 function MyCard({role,hide,initial}:{role:Role;hide:()=>void;initial:boolean}){
@@ -205,7 +160,7 @@ export function Room({view:v,status,send,notify,settings,exit,library}:Props){
           {host&&<button disabled={lobby&&!!v.startError} className="btn primary" onClick={()=>send({type:done?'rematch':'start'})}><Play fill="currentColor"/>{done?'Снова в лобби':'Начать игру'}</button>}
         </div>}
       </section>
-      <Chat view={v} send={send}/>
+      <Chat view={v} send={send} clock={!!v.durationMs && <Clock view={v}/>}/>
     </div>
     {reveal&&me.role&&<MyCard role={me.role} initial={v.phase==='reveal'} hide={()=>setReveal(false)}/>}
     {kick&&<Modal title="Удалить игрока?" close={()=>setKick(null)}><p>Игрок {kick.name} покинет комнату.</p><div className="btn-pair"><button className="btn secondary" onClick={()=>setKick(null)}>Отмена</button><button className="btn primary" onClick={()=>{send({type:'kick',id:kick.id});setKick(null)}}><UserMinus/>Удалить</button></div></Modal>}
