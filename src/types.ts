@@ -108,6 +108,7 @@ export function deckError(deck: Deck, count: number): string | null {
   return null
 }
 
+export const AVATAR_IDS = Array.from({ length: 16 }, (_, i) => i)
 export type Profile = { id: string; name: string; avatar: number }
 export type Player = Profile & {
   online: boolean

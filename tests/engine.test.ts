@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { GameEngine } from '../src/engine'
 import { autoDeck, deckError, defaultSettings, PASS, PRESETS, ROLES,
@@ -33,6 +34,16 @@ function night(size: number, settings?: Partial<Settings>) {
   assert.equal(view(g).phase, 'night')
   return g
 }
+
+test('A full bot table has 16 distinct portraits, all separate from role cards', () => {
+  const g = room(1)
+  ok(g, { type: 'profile', name: host.name, avatar: 15 })
+  ok(g, { type: 'addBot', count: 15 })
+  const image = (path: string) => readFileSync(new URL('../public/' + path + '.webp', import.meta.url), 'base64')
+  const portraits = view(g).players.map(p => image('avatars/' + String(p.avatar + 1).padStart(2, '0')))
+  assert.equal(new Set(portraits).size, 16)
+  for (const role of ROLES) assert.ok(!portraits.includes(image('art/' + role)))
+})
 
 test('Every automatic deck is valid for a table of 4–16, no repeated special roles', () => {
   for (let n = 4; n <= 16; n++) {

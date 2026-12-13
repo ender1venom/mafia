@@ -33,7 +33,7 @@ main:focus-visible {outline:2px solid var(--gold);outline-offset:-3px}
 .profile span:nth-child(2) {white-space:nowrap;text-overflow:ellipsis;overflow:hidden;max-width:15ch}
 .profile svg {width:15px;height:15px;color:var(--gold)}
 .avatar {border-radius:50%;display:block;width:46px;height:46px;flex:none;padding:2px;background:#111;border:1px solid #c4a373;overflow:hidden}
-.avatar img {width:100%;height:100%;object-fit:cover;object-position:50% 12%;border-radius:50%;display:block}
+.avatar img {width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}
 .nav nav {gap:clamp(16px,3vw,52px)}
 .nav nav button {gap:10px;min-height:44px;font-weight:650;color:#f3e9d6;text-shadow:0 1px 6px #000}
 .nav nav svg {color:var(--gold);width:21px;height:21px}
@@ -92,16 +92,20 @@ dialog::backdrop {background:#030608c9;backdrop-filter:blur(7px)}
 .rules p+p {margin-top:12px}
 .rules .btn {margin-top:24px;width:100%}
 .profile-form {display:grid;grid-template-columns:minmax(0,1fr);gap:21px}
-.profile-form label, .profile-form legend,.modal-inner>label {font-size:14px;font-weight:650}
+.profile-form label,.avatar-heading,.modal-inner>label {font-size:14px;font-weight:650}
 .profile-form input,.modal-inner>label input,.compose input {width:100%;min-width:0;display:block;margin-top:8px;border:1px solid var(--line);border-radius:8px;background:#0f1214;padding:13px 15px;font-size:16px;outline:none}
 .profile-form input:focus,.compose input:focus {border-color:var(--gold)}
 .profile-form input.code-input {font-size:22px;font-weight:750;letter-spacing:.23em;text-transform:uppercase}
 .profile-form .code-help {margin-top:7px;color:var(--muted);font-size:13px;line-height:1.45}
 .profile-form .error {margin:0;padding:10px 13px;border-radius:8px;background:#bb302721;border:1px solid #ef81734d;overflow-wrap:anywhere}
-.avatars {display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:12px}
+.avatar-heading {display:flex;align-items:center;justify-content:space-between}
+.avatar-heading button {display:flex;align-items:center;gap:6px;color:var(--gold);font-size:13px;min-height:34px}
+.avatar-heading button:hover {color:var(--ink)}
+.avatars {display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin:6px auto 0;max-width:350px}
 .avatars button {position:relative;justify-self:center;border-radius:50%}
-.avatars .avatar {width:62px;height:62px;border-color:transparent}
-.avatars [aria-pressed=true] .avatar {border-color:var(--gold)}
+.avatars .avatar {width:clamp(46px,7svh,64px);height:auto;aspect-ratio:1;border:2px solid transparent;background:transparent;transition:border-color .18s}
+.avatars button:hover .avatar {border-color:#dfbb8270}
+.avatars [aria-pressed=true] .avatar,.avatars [aria-pressed=true]:hover .avatar {border-color:var(--gold)}
 .avatars button:hover {transform:translateY(-2px)}
 .avatars svg {position:absolute;bottom:0;right:0;border-radius:50%;color:#111;background:var(--gold);width:19px;height:19px;padding:3px;stroke-width:3}
 .preferences button {justify-content:space-between;gap:16px;min-height:56px;border-top:1px solid var(--line);width:100%;text-align:left}
@@ -166,7 +170,24 @@ dialog::backdrop {background:#030608c9;backdrop-filter:blur(7px)}
  .modal-top h2 {font-size:28px}
  .modal-top {margin-bottom:16px}
  .profile-form {gap:15px}
- .avatars .avatar {width:54px;height:54px}
+}
+@media(max-height:785px), (min-width:721px) and (max-height:840px){
+ .profile-form {gap:12px}
+ .profile-form input {margin-top:5px;padding-block:9px}
+ .modal-inner:has(.profile-form) {padding-block:15px}
+ .modal-inner:has(.profile-form) .modal-top {margin-bottom:12px}
+ .avatars {gap:4px;margin-top:3px}
+}
+@media(max-height:690px){
+ dialog:has(.profile-form) {max-height:calc(100dvh - 16px)}
+ .profile-form {gap:9px}
+ .profile-form .code-help {margin-top:4px;line-height:1.3}
+}
+@media(max-height:610px){
+ .modal-inner:has(.profile-form) {padding-block:9px}
+ .modal-inner:has(.profile-form) .modal-top {margin-bottom:4px}
+ .profile-form input {margin-top:3px;padding-block:7px}
+ .avatars .avatar {width:44px}
 }
 @media(max-width:450px){
  .wrap {width:92%}
@@ -185,7 +206,7 @@ dialog::backdrop {background:#030608c9;backdrop-filter:blur(7px)}
  .facts {font-size:11px;gap:6px}
  .facts span {gap:4px}
  .welcome p {font-size:17px}
- .avatars {gap:5px}
+ .avatars .avatar {max-width:16vw}
 }
 @media(max-width:720px) and (max-height:755px) {
  .stage {gap:33px;padding-top:14px}

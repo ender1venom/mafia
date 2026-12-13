@@ -1,5 +1,5 @@
 import {
-  autoDeck, deckError, defaultSettings, DURATION_LIMITS, PASS, PHASE_NAMES, ROLE_INFO, ROLES, TIMED_PHASES,
+  autoDeck, AVATAR_IDS, deckError, defaultSettings, DURATION_LIMITS, PASS, PHASE_NAMES, ROLE_INFO, ROLES, TIMED_PHASES,
   type Action, type Channel, type Deck, type Message, type Phase, type Profile, type Role, type Settings,
   type Team, type TimedPhase, type View, type Winner,
 } from './types'
@@ -71,7 +71,7 @@ function profileError(p: Profile, seats: Seat[]): string | null {
     p.id === PASS || p.id.startsWith('bot-') || p.id in Object.prototype) return 'Некорректный ID игрока'
   if (typeof p.name !== 'string' || controls.test(p.name) || !p.name.trim() || p.name.trim().length > 20)
     return 'Укажите имя длиной от 1 до 20 символов'
-  if (!Number.isInteger(p.avatar) || p.avatar < 0 || p.avatar > 15) return 'Выберите аватар'
+  if (!AVATAR_IDS.includes(p.avatar)) return 'Выберите аватар'
   const name = p.name.trim().normalize().toLowerCase()
   if (seats.some(s => s.id !== p.id && s.name.toLowerCase() === name)) return 'Это имя уже занято'
   return null
@@ -244,7 +244,7 @@ export class GameEngine {
           return 'Недостаточно свободных мест'
         for (let i = 0; i < n; i++) {
           const name = BOT_NAMES.find(k => !s.seats.some(q => q.name.toLowerCase() === k.toLowerCase()))!
-          const avatar = Array.from({ length: 16 }, (_, index) => index).find(a => !s.seats.some(q => q.avatar === a))!
+          const avatar = AVATAR_IDS.find(a => !s.seats.some(q => q.avatar === a))!
           s.seats.push(seat({ id: 'bot-' + ++s.botId, name, avatar }, true))
         }
         return null

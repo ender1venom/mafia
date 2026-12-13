@@ -1,13 +1,13 @@
 import { createRoot } from 'react-dom/client'
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
-import { ArrowRight, BookOpen, Bot, Check, Clock3, Club, Diamond, GalleryVerticalEnd, Heart, LoaderCircle, LogIn, Maximize, Minimize, Pencil, Plus, Settings2, Spade, Users, Volume2, VolumeX } from 'lucide-react'
+import { ArrowRight, BookOpen, Bot, Check, Clock3, Club, Diamond, Dices, GalleryVerticalEnd, Heart, LoaderCircle, LogIn, Maximize, Minimize, Pencil, Plus, Settings2, Spade, Users, Volume2, VolumeX } from 'lucide-react'
 import { Avatar, DeckFan, Library, Modal, Rules } from './Cards'
 import { Room } from './Room'
 import { RoomSettings } from './Settings'
 import { createRoom, joinRoom, normalizeCode, resumeRoom, roomLink } from './network'
 import type { Callbacks, Session, Status } from './network'
-import type { Action, Profile, Role, View } from './types'
+import { AVATAR_IDS, type Action, type Profile, type Role, type View } from './types'
 import './fonts.css'
 import './style.css'
 import './cards.css'
@@ -20,12 +20,18 @@ const invited=normalizeCode(invitation??'')
 const codeHint='Код состоит из 6 символов. Используйте латинские буквы или цифры.'
 function read(key:string) { try { return localStorage.getItem('mafia.'+key) } catch {return null} }
 function store(key:string, value:string){try{localStorage.setItem('mafia.'+key,value)}catch{/* Private mode */}}
+function randomAvatar(current?:number) {
+  const choices=AVATAR_IDS.filter(id=>id!==current)
+  return choices[Math.floor(Math.random()*choices.length)]
+}
 function firstProfile():Identity {
   try {
     const p=JSON.parse(read('profile')??'null')
-    if (typeof p?.name==='string' && p.name.trim() && Number.isInteger(p.avatar)) return p
+    if (typeof p?.name==='string' && p.name.trim()) {
+      return {name:p.name,avatar:AVATAR_IDS.includes(p.avatar)?p.avatar:randomAvatar()}
+    }
   } catch { /* Ignore invalid preferences */ }
-  return {name:'Гость '+Math.floor(Math.random()*900+100),avatar:0}
+  return {name:'Гость '+Math.floor(Math.random()*900+100),avatar:randomAvatar()}
 }
 
 let audio: AudioContext | undefined
@@ -89,9 +95,16 @@ function ProfileForm({profile, joinCode, initialError='', onSave, view}:{
         : 'Введите 6 символов (латинские буквы или цифры) либо вставьте ссылку.'}</p>
     </div>}
     <label>Ваше имя<input autoFocus={!join} placeholder="Введите имя" maxLength={20} value={name} onFocus={e=>e.target.select()} onChange={e=>{setName(e.target.value);setError('')}}/></label>
-    <fieldset><legend>Аватар</legend>
-      <div className="avatars">{Array.from({length:8},(_,i)=><button type="button" key={i} aria-label={'Аватар '+(i+1)} aria-pressed={avatar===i} onClick={()=>{setAvatar(i);setError('')}}><Avatar index={i}/>{avatar===i&&<Check size={16}/>}</button>)}</div>
-    </fieldset>
+    <div role="group" aria-label="Аватар">
+      <div className="avatar-heading">Аватар
+        <button type="button" onClick={()=>setAvatar(randomAvatar(avatar))}><Dices size={17}/>Случайный</button>
+      </div>
+      <div className="avatars">{AVATAR_IDS.map(i=>
+        <button type="button" key={i} aria-label={'Аватар '+(i+1)} aria-pressed={avatar===i} onClick={()=>setAvatar(i)}>
+          <Avatar index={i}/>{avatar===i&&<Check size={16}/>}
+        </button>
+      )}</div>
+    </div>
     <button className="btn primary">{join?'Войти в комнату':'Сохранить'}{join?<ArrowRight/>:<Check/>}</button>
   </form>
 }

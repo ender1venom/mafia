@@ -1,16 +1,17 @@
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { X, ChevronLeft, ChevronRight, Search, HeartPulse, VenetianMask, Shield, Crown, Moon, Newspaper, Flower2, Spade, Club, Diamond, Heart } from 'lucide-react'
-import { ROLES, ROLE_INFO } from './types'
+import { AVATAR_IDS, ROLES, ROLE_INFO } from './types'
 import type { Role, Team } from './types'
 
 export const teamName: Record<Team, string> = { mafia:'Мафия', town:'Мирные жители', maniac:'Одиночка' }
 const symbols = { detective:Search, doctor:HeartPulse, mafia:VenetianMask, bodyguard:Shield, don:Crown, maniac:Moon, citizen:Newspaper, beauty:Flower2 }
 const suits = { mafia: Spade, don: Spade, doctor: Heart, beauty: Heart, citizen: Diamond, bodyguard: Club, detective: Club, maniac: Diamond }
-const avatars: Role[] = ['detective','beauty','citizen','don','mafia','doctor','bodyguard','maniac']
 
 export function Avatar({ index }: { index:number }) {
-  return <span className={'avatar avatar-'+index}><img alt="" draggable={false} src={'./art/'+avatars[index%8]+'.webp'}/></span>
+  const id = AVATAR_IDS.includes(index) ? index : 0
+  const file = String(id + 1).padStart(2, '0')
+  return <span className={'avatar avatar-'+id}><img alt="" draggable={false} src={'./avatars/'+file+'.webp'}/></span>
 }
 
 export function Modal({title, children, close, wide = false, className=''}: { title:string; children:ReactNode; close:()=>void; wide?:boolean; className?:string }) {
