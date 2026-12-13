@@ -1,4 +1,5 @@
 import type { DataConnection, Peer, PeerOptions } from 'peerjs'
+import { openRelay, type RelayIdentity } from './relay'
 
 const prefix = 'mafia-table-v1-'
 
@@ -9,6 +10,7 @@ export function randomId() {
 // Both transports use a separate point-to-point channel per participant. The
 // shared discovery channel only carries ephemeral route IDs, never game data.
 export interface Link {
+  viaRelay?: boolean
   send(message: unknown): void
   close(): void
   onData: (message: unknown) => void
@@ -63,24 +65,35 @@ function linkFor(channel: BroadcastChannel | DataConnection): Link {
 
 async function peerOptions(): Promise<PeerOptions> {
   const options: PeerOptions = { secure: true }
-  // PeerJS already includes public STUN and TURN. An operator may supply
-  // additional ICE servers with temporary credentials from their own endpoint.
+  // Keep STUN for direct paths. The bundled PeerJS TURN hosts no longer
+  // resolve. A separate WSS path works even when ICE cannot establish a route.
+  const { util } = await import('peerjs')
+  const direct = util.defaultConfig.iceServers.filter(s =>
+    [s.urls].flat().every(url => url.startsWith('stun:') || url.startsWith('stuns:')))
+  options.config = { iceServers: direct }
   const url = import.meta.env?.VITE_ICE_URL
   if (url) {
     try {
       const response = await fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(3500) })
       const iceServers = await response.json()
       if (response.ok && Array.isArray(iceServers) && iceServers.length) {
-        const { util } = await import('peerjs')
-        options.config = { iceServers: [...iceServers, ...util.defaultConfig.iceServers] }
+        options.config = { iceServers: [...iceServers, ...direct] }
       }
     } catch { /* The built-in servers remain available. */ }
   }
   return options
 }
 
-export function listen(code: string, accept: (link: Link) => void, status: (online: boolean) => void) {
+export function listen(code: string, accept: (link: Link) => void,
+  status: (online: boolean, relayOnly: boolean) => void, identity: RelayIdentity) {
   let stopped = false
+  let direct = false, relay = false
+  function update() { if (!stopped) status(direct || relay, relay && !direct) }
+  const stopRelay = openRelay(code, identity, true, accept, ready => {
+    const changed = relay !== ready
+    relay = ready
+    if (changed || typeof RTCPeerConnection !== 'function') update()
+  })
   let peer: Peer | undefined
   const name = prefix + code
   const discovery = typeof BroadcastChannel === 'function' ? new BroadcastChannel(name) : null
@@ -97,7 +110,8 @@ export function listen(code: string, accept: (link: Link) => void, status: (onli
   let delay = 1000
   function disconnected() {
     if (stopped) return
-    status(false)
+    direct = false
+    update()
     clearTimeout(retry)
     retry = setTimeout(connect, delay)
     delay = Math.min(delay * 2, 30_000)
@@ -113,7 +127,8 @@ export function listen(code: string, accept: (link: Link) => void, status: (onli
       if (stopped) return
       peer = new Peer(name, options)
       peer.on('open', () => {
-        if (!stopped) status(true)
+        direct = true
+        update()
         delay = 1000
       })
       peer.on('connection', connection => {
@@ -129,10 +144,10 @@ export function listen(code: string, accept: (link: Link) => void, status: (onli
     } catch { disconnected() }
   }
   if (typeof RTCPeerConnection === 'function') void connect()
-  else status(false)
-  const timeout = setTimeout(() => { if (!peer?.open) status(false) }, 5000)
+  const timeout = setTimeout(update, 6000)
   return () => {
     stopped = true
+    stopRelay()
     clearTimeout(timeout)
     clearTimeout(retry)
     discovery?.close()
@@ -140,58 +155,81 @@ export function listen(code: string, accept: (link: Link) => void, status: (onli
   }
 }
 
-// Prefer a same-browser channel, then try a direct WebRTC connection. The
-// caller owns retry policy and stops each attempt before starting a new one.
-export function dial(code: string, accept: (link: Link) => void, failed: () => void) {
+// Give local tabs and direct connections a short head start. A rejected
+// WebRTC call cannot cancel discovery on the separate WebSocket transport.
+export type DialFailure = 'unavailable' | 'unanswered' | 'not-found'
+export function dial(code: string, accept: (link: Link) => void,
+  failed: (reason: DialFailure) => void, identity: RelayIdentity) {
   const name = prefix + code
   let peer: Peer | undefined
   let stopped = false
   let connected = false
   let local: Link | undefined
+  let stopRelay: (() => void) | undefined
+  let relayReady = false, peerReady = false, missing = false
   const discovery = typeof BroadcastChannel === 'function' ? new BroadcastChannel(name) : null
+  function win(link: Link, mode: 'local' | 'peer' | 'relay') {
+    if (stopped || connected) return link.close()
+    connected = true
+    cleanupTimers()
+    if (mode !== 'local') local?.close()
+    if (mode !== 'peer') peer?.destroy()
+    if (mode !== 'relay') stopRelay?.()
+    discovery?.close()
+    accept(link)
+  }
   if (discovery) {
     const route = randomId()
     local = linkFor(new BroadcastChannel(name + '-' + route))
     local.onData = data => {
-      if (data !== 'ready' || stopped || connected || !local) return
-      connected = true
-      peer?.destroy()
-      accept(local)
+      if (data === 'ready' && local) win(local, 'local')
     }
     discovery.postMessage(route)
   }
-  function unavailable() {
-    if (!stopped && !connected) failed()
+  function fallback() {
+    if (stopped || connected || stopRelay) return
+    stopRelay = openRelay(code, identity, false, link => win(link,'relay'), ready => {
+      relayReady = ready
+    })
   }
   async function connect() {
-    if (stopped || connected || typeof RTCPeerConnection !== 'function') return
+    if (stopped || connected) return
+    if (typeof RTCPeerConnection !== 'function') return fallback()
     try {
       const [{ Peer }, options] = await Promise.all([import('peerjs'), peerOptions()])
       if (stopped || connected) return
       peer = new Peer(prefix + randomId(), options)
-      peer.on('error', unavailable)
+      peer.on('error', e => {
+        if (e.type === 'peer-unavailable') missing = true
+        fallback()
+      })
       peer.on('connection', connection => connection.close())
       peer.on('open', () => {
         if (stopped || connected || !peer) return
+        peerReady = true
         const connection = peer.connect(name, { reliable: true })
-        connection.on('error', unavailable)
-        connection.on('open', () => {
-          if (stopped || connected) return
-          connected = true
-          local?.close()
-          accept(linkFor(connection))
-        })
+        connection.on('error', fallback)
+        connection.on('open', () => win(linkFor(connection), 'peer'))
       })
-    } catch { unavailable() }
+    } catch { fallback() }
   }
-  const timer = setTimeout(connect, 300)
-  const timeout = setTimeout(unavailable, typeof RTCPeerConnection === 'function' ? 12_000 : 1500)
+  const directTimer = setTimeout(connect, 160)
+  const relayTimer = setTimeout(fallback, 1800)
+  const timeout = setTimeout(() => {
+    if (!stopped && !connected) failed(missing && relayReady ? 'not-found'
+      : peerReady || relayReady ? 'unanswered' : 'unavailable')
+  }, 9000)
+  function cleanupTimers() {
+    clearTimeout(directTimer)
+    clearTimeout(relayTimer)
+    clearTimeout(timeout)
+  }
   return () => {
     stopped = true
-    clearTimeout(timer)
-    clearTimeout(timeout)
+    cleanupTimers()
     discovery?.close()
     local?.close()
     peer?.destroy()
+    stopRelay?.()
   }
 }

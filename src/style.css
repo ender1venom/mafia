@@ -91,11 +91,13 @@ dialog::backdrop {background:#030608c9;backdrop-filter:blur(7px)}
 .rules h3 {font-size:24px;color:var(--gold);margin:23px auto 8px}
 .rules p+p {margin-top:12px}
 .rules .btn {margin-top:24px;width:100%}
-.profile-form {display:grid;gap:21px}
+.profile-form {display:grid;grid-template-columns:minmax(0,1fr);gap:21px}
 .profile-form label, .profile-form legend,.modal-inner>label {font-size:14px;font-weight:650}
 .profile-form input,.modal-inner>label input,.compose input {width:100%;min-width:0;display:block;margin-top:8px;border:1px solid var(--line);border-radius:8px;background:#0f1214;padding:13px 15px;font-size:16px;outline:none}
 .profile-form input:focus,.compose input:focus {border-color:var(--gold)}
 .profile-form input.code-input {font-size:22px;font-weight:750;letter-spacing:.23em;text-transform:uppercase}
+.profile-form .code-help {margin-top:7px;color:var(--muted);font-size:13px;line-height:1.45}
+.profile-form .error {margin:0;padding:10px 13px;border-radius:8px;background:#bb302721;border:1px solid #ef81734d;overflow-wrap:anywhere}
 .avatars {display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:12px}
 .avatars button {position:relative;justify-self:center;border-radius:50%}
 .avatars .avatar {width:62px;height:62px;border-color:transparent}
@@ -163,6 +165,7 @@ dialog::backdrop {background:#030608c9;backdrop-filter:blur(7px)}
  .modal-inner {padding:18px}
  .modal-top h2 {font-size:28px}
  .modal-top {margin-bottom:16px}
+ .profile-form {gap:15px}
  .avatars .avatar {width:54px;height:54px}
 }
 @media(max-width:450px){

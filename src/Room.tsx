@@ -17,6 +17,7 @@ interface Props {
 }
 type Table = Pick<Props,'view'|'send'>
 const channelText={town:'Общий',mafia:'Мафия',dead:'Выбывшие'}
+const connectionText={online:'В сети',connecting:'Подключение…',local:'Локально',reconnecting:'Переподключение…',relay:'Через сервер'}
 const results={town:'Город победил!',mafia:'Мафия победила!',maniac:'Маньяк победил!',draw:'Ничья!'}
 
 function Clock({view:v}:{view:View}) {
@@ -174,7 +175,7 @@ export function Room({view:v,status,send,notify,settings,exit,library}:Props){
       <button className="room-code" title="Скопировать код" onClick={()=>copy(false)}>
         <span>Код комнаты</span><b>{v.code}</b><Copy/>
       </button>
-      <span className={'connection'+(offline?' offline':'')}>{offline?<WifiOff/>:<Wifi/>}{status==='online'?'В сети':status==='connecting'?'Подключение…':status==='local'?'Локально':'Переподключение…'}</span>
+      <span role="status" className={'connection '+status+(offline?' offline':'')}>{offline?<WifiOff/>:<Wifi/>}{connectionText[status]}</span>
       <div className="room-actions">
         <button className="icon-btn chat-shortcut" aria-label="Перейти к чату или вернуться к столу" onClick={()=>{
           const chat=document.getElementById('chat')!

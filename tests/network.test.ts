@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { setTimeout as sleep } from 'node:timers/promises'
-import { createRoom, joinRoom, normalizeCode, roomLink, type Callbacks } from '../src/network'
+import { createRoom, joinRoom, normalizeCode, roomLink, validCode, type Callbacks } from '../src/network'
 import type { View } from '../src/types'
 
 // Browser-like lifecycle on Node's real BroadcastChannel. No network or
@@ -32,9 +32,21 @@ function subscriber() {
 
 test('Invitations retain the repository subpath and include only the room code', () => {
   assert.equal(normalizeCode('rh4 7-jp'), 'RH47JP')
+  assert.equal(normalizeCode('сХ2 к-вР'), 'CX2KBP')
+  assert.equal(normalizeCode('https://example.org/mafia/?room=рк8х23&ref=invite'), 'PK8X23')
+  assert.equal(validCode('CX2KBP'), true)
+  assert.equal(validCode('11OI05'), false)
   const url = roomLink('RH47JP')
   assert.equal(url, 'https://example.org/mafia/?room=RH47JP')
   assert.equal(normalizeCode(url), 'RH47JP')
+})
+
+test('Impossible codes give an immediate, specific error before contacting a network', async () => {
+  const guest = subscriber()
+  const session = joinRoom('ABC100', {name:'Игрок', avatar:0}, guest.callbacks)
+  await waitFor(() => !!guest.events.closed)
+  assert.match(guest.events.closed!, /0, 1, I и O/)
+  session.leave()
 })
 
 test('A guest receives private snapshots, chat history and the host close event', async t => {

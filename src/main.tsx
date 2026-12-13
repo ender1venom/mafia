@@ -15,7 +15,9 @@ import './room.css'
 
 type Identity = Omit<Profile,'id'>
 type Popup = 'rules'|'library'|'profile'|'join'|'settings'|'options'|'leave'|null
-const invited=normalizeCode(new URLSearchParams(location.search).get('room')??'')
+const invitation=new URLSearchParams(location.search).get('room')
+const invited=normalizeCode(invitation??'')
+const codeHint='Код состоит из 6 символов. Используйте латинские буквы или цифры.'
 function read(key:string) { try { return localStorage.getItem('mafia.'+key) } catch {return null} }
 function store(key:string, value:string){try{localStorage.setItem('mafia.'+key,value)}catch{/* Private mode */}}
 function firstProfile():Identity {
@@ -46,34 +48,58 @@ function chime(notes:number[]){
   }catch{/* Silent on devices without Web Audio */}
 }
 
-function ProfileForm({profile, joinCode, onSave, view}:{profile:Identity;joinCode?:string;onSave:(p:Identity,code?:string)=>void;view?:View|null}) {
+function ProfileForm({profile, joinCode, initialError='', onSave, view}:{
+  profile:Identity
+  joinCode?:string
+  initialError?:string
+  onSave:(p:Identity,code?:string)=>void
+  view?:View|null
+}) {
   const [name,setName]=useState(profile.name)
   const [code,setCode]=useState(joinCode??'')
   const [avatar,setAvatar]=useState(profile.avatar)
-  const [error,setError]=useState('')
+  const [error,setError]=useState(initialError)
+  const alert=useRef<HTMLParagraphElement>(null)
   const join=joinCode!==undefined
+  const fromLink=join&&code.length===6&&code===invited
+  useEffect(()=>{
+    if(error)alert.current?.scrollIntoView({block:'nearest'})
+  },[error])
   function submit(e:FormEvent){
     e.preventDefault()
+    if(join&&document.activeElement instanceof HTMLInputElement)document.activeElement.blur()
     const nick=name.trim().replace(/\s+/g,' ')
+    if(join&&code.length!==6) return setError(codeHint)
     if(!nick) return setError('Укажите имя игрока')
     if(view?.players.some(p=>p.id!==view.myId&&p.name.toLowerCase()===nick.toLowerCase()))return setError('Это имя уже занято')
-    if(join&&code.length!==6) return setError('В коде комнаты 6 символов')
     onSave({name:nick,avatar},join?code:undefined)
   }
   return <form className="profile-form" onSubmit={submit}>
-    {join&&<label>Код комнаты<input autoFocus={!code} className="code-input" value={code} placeholder="ABC123" autoComplete="off" spellCheck={false} onChange={e=>setCode(normalizeCode(e.target.value))}/></label>}
-    <label>Ваше имя<input autoFocus={!join||!!code} placeholder="Введите имя" maxLength={20} value={name} onFocus={e=>e.target.select()} onChange={e=>setName(e.target.value)}/></label>
+    {error&&<p className="error" role="alert" ref={alert}>{error}</p>}
+    {join&&<div>
+      <label>Код комнаты<input autoFocus={!joinCode&&!initialError&&matchMedia('(pointer:fine)').matches}
+        className="code-input" value={code} placeholder="ABC234" autoComplete="off" autoCapitalize="characters"
+        autoCorrect="off" spellCheck={false} aria-describedby="code-help" onChange={e=>{
+          const raw=e.target.value
+          setCode(normalizeCode(raw))
+          setError(!/[?&]room=/i.test(raw)&&/[^A-Za-z0-9АВЕКМНРСТУХЗІ\s-]/i.test(raw)?codeHint:'')
+        }}/></label>
+      <p className="code-help" id="code-help">{fromLink
+        ? 'Код из приглашения уже здесь. Проверьте имя и нажмите «Войти в комнату».'
+        : 'Введите 6 символов (латинские буквы или цифры) либо вставьте ссылку.'}</p>
+    </div>}
+    <label>Ваше имя<input autoFocus={!join} placeholder="Введите имя" maxLength={20} value={name} onFocus={e=>e.target.select()} onChange={e=>{setName(e.target.value);setError('')}}/></label>
     <fieldset><legend>Аватар</legend>
-      <div className="avatars">{Array.from({length:8},(_,i)=><button type="button" key={i} aria-label={'Аватар '+(i+1)} aria-pressed={avatar===i} onClick={()=>setAvatar(i)}><Avatar index={i}/>{avatar===i&&<Check size={16}/>}</button>)}</div>
+      <div className="avatars">{Array.from({length:8},(_,i)=><button type="button" key={i} aria-label={'Аватар '+(i+1)} aria-pressed={avatar===i} onClick={()=>{setAvatar(i);setError('')}}><Avatar index={i}/>{avatar===i&&<Check size={16}/>}</button>)}</div>
     </fieldset>
-    {error&&<p className="error" role="alert">{error}</p>}
     <button className="btn primary">{join?'Войти в комнату':'Сохранить'}{join?<ArrowRight/>:<Check/>}</button>
   </form>
 }
 
 function App(){
   const [profile,setProfile]=useState(firstProfile)
-  const [popup,setPopup]=useState<Popup>(invited?'join':null)
+  const [popup,setPopup]=useState<Popup>(invitation!==null?'join':null)
+  const [joinError,setJoinError]=useState(invitation!==null&&invited.length!==6?'В ссылке нет полного кода комнаты. Уточните код у ведущего.':'')
   const [role,setRole]=useState<Role|null>(null)
   const [sound,setSound]=useState(()=>read('sound')!=='off')
   const [motion,setMotion]=useState(()=>read('motion')!=='off'&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
@@ -92,7 +118,7 @@ function App(){
     clearTimeout(toastTimeout.current)
     toastTimeout.current=window.setTimeout(()=>setToast(''),4000)
   }
-  const close=()=>{setPopup(null);if(!view&&!busy) history.replaceState(null,'',location.pathname)}
+  const close=()=>{setPopup(null);setJoinError('');if(!view&&!busy) history.replaceState(null,'',location.pathname)}
   const send=(a:Action)=>session.current?.send(a)
   function library(r:Role|null=null){setRole(r);setPopup('library')}
   function leave(){
@@ -111,9 +137,14 @@ function App(){
   const callbacks:Callbacks={
     onError(message,fatal){
       if(fatal){
-        const retry=!session.current?.isHost&&!phase.current
+        const failed=phase.current ? null : session.current
         leave()
-        if(retry)setPopup('join')
+        if(failed&&!failed.isHost){
+          setCode(failed.code)
+          setJoinError(message)
+          setPopup('join')
+          return
+        }
       }
       notify(message)
     },
@@ -121,6 +152,7 @@ function App(){
     onView(v){
       if(!phase.current){
         setBusy(false)
+        setJoinError('')
         setPopup(null)
         history.replaceState(null,'',roomLink(v.code))
         const me=v.players.find(p=>p.id===v.myId)
@@ -141,7 +173,7 @@ function App(){
     }
   }
   useEffect(()=>{
-    const previous=resumeRoom(callbacks,invited||undefined)
+    const previous=invitation!==null&&invited.length!==6 ? null : resumeRoom(callbacks,invited||undefined)
     if(previous){session.current=previous;setBusy(true);setPopup(null)}
     const fs=()=>setFullscreen(!!document.fullscreenElement)
     document.addEventListener('fullscreenchange',fs)
@@ -163,6 +195,7 @@ function App(){
     if(!room||session.current)return
     saveProfile(p)
     setCode(room)
+    setJoinError('')
     setPopup(null)
     setBusy(true)
     session.current=joinRoom(room,p,callbacks)
@@ -176,7 +209,7 @@ function App(){
       case 'profile':return <Modal title="Профиль игрока" close={close}><ProfileForm profile={me} view={view} onSave={p=>{saveProfile(p);if(view)send({type:'profile',...p});close()}}/></Modal>
       case 'library':return <Modal key="library" title="Карты ролей" wide close={close}><Library initial={role}/></Modal>
       case 'rules':return <Modal title="Как играть" wide close={close}><Rules open={()=>library()}/></Modal>
-      case 'join':return <Modal title="Войти в комнату" close={close}><ProfileForm profile={profile} joinCode={code} onSave={join}/>{toast&&<p className="error" role="alert">{toast}</p>}</Modal>
+      case 'join':return <Modal title="Войти в комнату" close={close}><ProfileForm key={joinError} profile={profile} joinCode={code} initialError={joinError} onSave={join}/></Modal>
       case 'leave':return <Modal title={session.current?.isHost?'Закрыть комнату?':'Выйти из комнаты?'} close={close}>
         <p>{session.current?.isHost?'Партия завершится для всех участников.':view?.phase==='lobby'?'Вы сможете вернуться по коду, пока игра не началась.':'Вернуться в текущую партию не получится.'}</p>
         <div className="btn-pair"><button className="btn secondary" onClick={close}>Остаться</button><button className="btn primary" onClick={leave}>{session.current?.isHost?'Закрыть комнату':'Выйти'}</button></div>
@@ -232,7 +265,7 @@ function App(){
       <footer className="facts wrap"><i/><span><Users/>4–16 игроков</span><em/><span><Clock3/>15–40 минут</span><em/><span><GalleryVerticalEnd/>8 ролей</span><i/></footer>
     </>}
     {DialogContent()}
-    {busy&&<Modal title="Подключение" close={leave}><div className="pending"><LoaderCircle/>Соединяемся с комнатой…</div><button className="btn secondary full" onClick={leave}>Отмена</button></Modal>}
+    {busy&&<Modal title="Подключение" close={leave}><div className="pending" role="status"><LoaderCircle/>{status==='reconnecting'?'Восстанавливаем связь с комнатой…':'Соединяемся с комнатой…'}</div><button className="btn secondary full" onClick={leave}>Отмена</button></Modal>}
     {toast&&popup!=='join'&&<div role="status" className="toast">{toast}</div>}
   </div>
 }

@@ -1,8 +1,9 @@
-import { dial, listen, randomId, type Link } from './connections'
+import { dial, listen, randomId, type Link, type DialFailure } from './connections'
+import type { RelayIdentity } from './relay'
 import { GameEngine } from './engine'
 import type { Action, Profile, View } from './types'
 
-export type Status = 'connecting' | 'online' | 'local' | 'reconnecting'
+export type Status = 'connecting' | 'online' | 'local' | 'reconnecting' | 'relay'
 export interface Callbacks {
   onView(view: View): void
   onStatus(status: Status): void
@@ -22,20 +23,29 @@ type Saved = {
   isHost: boolean
   engine?: string
   members?: [string, string][]
+  relay?: RelayIdentity
 }
 type ClientMessage =
   | { type: 'join'; token: string; profile: Identity }
   | { type: 'action'; action: Action; phase: View['phase']; round: number }
   | { type: 'leave' }
 type HostMessage =
-  | { type: 'view'; view: View; history: number[] }
+  | { type: 'view'; view: View; history: number[]; relayHost?: string }
   | { type: 'error'; message: string; fatal: boolean }
 
 const storageKey = 'mafia.session.v1'
 const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
+// Common look-alikes typed on Russian or Kazakh mobile keyboards.
+const equivalents:Record<string,string> = {
+  А:'A',В:'B',Е:'E',К:'K',М:'M',Н:'H',Р:'P',С:'C',Т:'T',У:'Y',Х:'X',З:'3',І:'I',
+}
 export function normalizeCode(value: string) {
   const code = value.match(/[?&]room=([^&#]*)/i)?.[1] ?? value
-  return code.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6)
+  return code.normalize('NFKC').toUpperCase().replace(/[А-ЯІ]/g,c=>equivalents[c]??'')
+    .replace(/[^A-Z0-9]/g, '').slice(0, 6)
+}
+export function validCode(code:string) {
+  return code.length===6 && [...code].every(c=>alphabet.includes(c))
 }
 
 export function roomLink(code: string) {
@@ -93,6 +103,7 @@ function openSession(saved: Saved, callbacks: Callbacks, restoring = false): Ses
   function start() {
     if (stopped) return
     if (code.length !== 6) return fail('Код комнаты должен состоять из шести символов')
+    if (!validCode(code)) return fail('В коде не бывает 0, 1, I и O. Скопируйте код или ссылку из комнаты.')
     callbacks.onStatus(restoring && !isHost ? 'reconnecting' : 'connecting')
     try {
       room = isHost ? hostRoom(saved, callbacks) : guestRoom(saved, callbacks, fail, restoring)
@@ -124,17 +135,18 @@ function persist(saved: Saved) {
 // Each reliable, ordered link gets its own filtered chat history once.
 // Subsequent snapshots carry only new messages and the list of visible IDs.
 const sent = new WeakMap<Link, { signature: string; history: Set<number> }>()
-function sendView(link: Link, view: View) {
+function sendView(link: Link, view: View, relayHost?: string) {
   const history = view.messages.map(m => m.id)
   const previous = sent.get(link)
   const signature = JSON.stringify({ ...view, remainingMs: 0, messages: history })
   if (signature === previous?.signature) return
   if (previous) view.messages = view.messages.filter(m => !previous.history.has(m.id))
-  link.send({ type: 'view', view, history } satisfies HostMessage)
+  link.send({ type: 'view', view, history, relayHost } satisfies HostMessage)
   sent.set(link, { signature, history: new Set(history) })
 }
 
 function hostRoom(saved: Saved, callbacks: Callbacks) {
+  const identity = saved.relay ??= {}
   const game = saved.engine ? GameEngine.restore(saved.engine)
     : new GameEngine(saved.code, { ...saved.profile, id: randomId() })
   if (saved.engine) game.disconnectAll()
@@ -142,6 +154,16 @@ function hostRoom(saved: Saved, callbacks: Callbacks) {
   const clients = new Map<string, Link>()
   const pending = new Set<Link>()
   let stopped = false
+  let relayBatch: ReturnType<typeof setTimeout> | undefined
+  const waiting = new Map<Link, View>()
+  function flush() {
+    relayBatch = undefined
+    for (const [link, view] of waiting) {
+      if (view.deadline !== null) view.remainingMs = Math.max(0, view.deadline - Date.now())
+      sendView(link, view, identity.hostKey)
+    }
+    waiting.clear()
+  }
 
   function publish() {
     if (stopped) return
@@ -155,7 +177,13 @@ function hostRoom(saved: Saved, callbacks: Callbacks) {
         if (link) reject(link, 'Вас исключили из комнаты')
       } else if (link) {
         const view = game.view(id, now)
-        if (view) sendView(link, view)
+        if (!view) continue
+        // Keep only the newest full view until we compute the next chat
+        // delta. Send the first view immediately so joining stays quick.
+        if (link.viaRelay && sent.has(link)) {
+          waiting.set(link,view)
+          relayBatch ??= setTimeout(flush, 410)
+        } else sendView(link, view, identity.hostKey)
       }
     }
     saved.engine = game.serialize()
@@ -164,6 +192,7 @@ function hostRoom(saved: Saved, callbacks: Callbacks) {
     callbacks.onView(host)
   }
   function reject(link: Link, message: string) {
+    waiting.delete(link)
     link.send({ type: 'error', message, fatal: true } satisfies HostMessage)
     link.onData = () => {}
     setTimeout(link.close, 250)
@@ -176,6 +205,7 @@ function hostRoom(saved: Saved, callbacks: Callbacks) {
     let since = 0
     let count = 0
     link.onClose = () => {
+      waiting.delete(link)
       clearTimeout(timeout)
       pending.delete(link)
       if (stopped || clients.get(id) !== link) return
@@ -227,7 +257,11 @@ function hostRoom(saved: Saved, callbacks: Callbacks) {
   }
   game.tick()
   publish()
-  const unlisten = listen(saved.code, accept, online => callbacks.onStatus(online ? 'online' : 'local'))
+  const unlisten = listen(saved.code, accept, (online, relayOnly) => {
+    if (stopped) return
+    persist(saved)
+    callbacks.onStatus(relayOnly ? 'relay' : online ? 'online' : 'local')
+  }, identity)
   const clock = setInterval(() => { if (game.tick()) publish() }, 250)
   return {
     send(action: Action) {
@@ -248,6 +282,8 @@ function hostRoom(saved: Saved, callbacks: Callbacks) {
     stop(leaving: boolean) {
       stopped = true
       clearInterval(clock)
+      clearTimeout(relayBatch)
+      waiting.clear()
       for (const link of pending) link.close()
       for (const link of clients.values()) {
         if (leaving) reject(link, 'Ведущий закрыл комнату')
@@ -260,6 +296,7 @@ function hostRoom(saved: Saved, callbacks: Callbacks) {
 }
 
 function guestRoom(saved: Saved, callbacks: Callbacks, fail: (message: string) => void, restoring: boolean) {
+  const identity = saved.relay ??= {}
   let recovered = restoring
   let stopped = false
   let link: Link | undefined
@@ -274,15 +311,17 @@ function guestRoom(saved: Saved, callbacks: Callbacks, fail: (message: string) =
     link = undefined
     cancel?.()
   }
-  function reconnect() {
+  function reconnect(reason: DialFailure = 'unanswered') {
     if (stopped) return
     disconnect()
     if (!offlineSince) {
       offlineSince = Date.now()
       callbacks.onStatus('reconnecting')
     }
-    if (Date.now() - offlineSince > (recovered ? 120_000 : 12_000)) {
-      return fail('Не удалось подключиться. Проверьте код, сеть и открыта ли комната у ведущего.')
+    if (Date.now() - offlineSince > (recovered ? 120_000 : 15_000) || (!recovered && reason === 'not-found')) {
+      if (reason === 'not-found') return fail('Комната не найдена. Проверьте код и убедитесь, что ведущий ещё в лобби.')
+      if (reason === 'unavailable') return fail('Сервисы подключения недоступны. Проверьте интернет и попробуйте другую сеть.')
+      return fail('Комната не ответила. Проверьте код. Ведущему нужно держать вкладку открытой со статусом «В сети» или «Через сервер».')
     }
     retry = setTimeout(connect, 1200)
   }
@@ -299,6 +338,7 @@ function guestRoom(saved: Saved, callbacks: Callbacks, fail: (message: string) =
           else callbacks.onError(data.message, false)
         } else if (data.type === 'view' && data.view?.code === saved.code) {
           clearTimeout(timeout)
+          if (!connection.viaRelay && data.relayHost) identity.hostKey = data.relayHost
           const messages = new Map(view?.messages.map(m => [m.id, m]))
           for (const entry of data.view.messages) messages.set(entry.id, entry)
           if (!data.history.every(id => messages.has(id))) return reconnect()
@@ -308,7 +348,7 @@ function guestRoom(saved: Saved, callbacks: Callbacks, fail: (message: string) =
           if (offlineSince) {
             offlineSince = 0
             recovered = true
-            callbacks.onStatus('online')
+            callbacks.onStatus(connection.viaRelay ? 'relay' : 'online')
           }
           const self = view.players.find(player => player.id === view?.myId)
           if (self) saved.profile = { name: self.name, avatar: self.avatar }
@@ -317,7 +357,7 @@ function guestRoom(saved: Saved, callbacks: Callbacks, fail: (message: string) =
         }
       }
       link.send({ type: 'join', token: saved.token, profile: saved.profile } satisfies ClientMessage)
-    }, reconnect)
+    }, reconnect, identity)
   }
   connect()
   return {

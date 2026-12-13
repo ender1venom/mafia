@@ -9,7 +9,8 @@
 .room-code b {font-size:23px;letter-spacing:.12em;font-weight:750;color:#f3d7a4}
 .room-code svg {width:17px}
 .room-code:hover {color:var(--gold)}
-.connection {gap:6px;font-size:13px;color:#a2c6b9}
+.connection {gap:6px;font-size:13px;color:#a2c6b9;white-space:nowrap}
+.connection.connecting {color:var(--gold)}
 .connection.offline,.notice {color:#eabb8b}
 .notice {background:#322619ee;font-size:14px;padding:12px 18px;border-radius:8px;margin-bottom:15px}
 .room-actions {gap:12px;margin-left:auto}
@@ -112,8 +113,12 @@
  .table-grid {grid-template-columns:1fr}
  .chat {height:435px;position:static}
  .table {min-height:0}
- .connection {font-size:0}
+ .connection {font-size:12px}
  .connection svg {width:18px;height:18px}
+}
+@media(min-width:721px) and (max-width:860px){
+ .room-nav {gap:12px}
+ .room-code span {display:none}
 }
 @media(max-width:720px){
  .playing .nav {min-height:65px;padding-block:8px}
@@ -154,6 +159,8 @@
  .chat-title {padding:16px}
 }
 @media(max-width:570px){
+ .room-nav {flex-wrap:wrap;row-gap:6px}
+ .connection {order:3;flex-basis:100%}
  .participants {gap:6px}
  .seat,.empty-seat {min-height:54px;padding:0 3px 0 6px}
  .empty-seat {font-size:12px;text-align:center;gap:1px}
@@ -174,7 +181,6 @@
  .phase-name h1 {font-size:22px}
  .phase-name>svg,.clock svg {display:none}
  .room-actions .btn,.room-actions .icon-btn {width:39px;height:39px;min-height:39px}
- .room-nav .connection {display:none}
  .seat-btn .avatar {width:34px;height:34px}
  .seat-name b {font-size:14px}
  .remove {width:39px}
@@ -186,5 +192,5 @@
  .chat-title {justify-content:space-between}
  .chat-title span {flex:1}
  .chat-title .clock {font-size:15px}
- .chat {scroll-margin-top:105px}
+ .chat {scroll-margin-top:120px}
 }
